@@ -162,6 +162,8 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                     onValueChange={(value) => {
                       field.onChange(value);
                       onCaseTypeChange(value);
+                      // Clear REDO selection when case type changes
+                      form.setValue("redo", "");
                     }} 
                     value={field.value}
                   >
@@ -191,6 +193,11 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                   <FormLabel className="text-foreground">
                     REDO <span className="text-destructive">*</span>
                   </FormLabel>
+                  {form.watch("caseType") && (
+                    <p className="text-xs text-muted-foreground mb-2">
+                      Is this a repeat/revision of a previous {CASE_TYPES.find(type => type.value === form.watch("caseType"))?.label} procedure?
+                    </p>
+                  )}
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}

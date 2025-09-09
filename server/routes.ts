@@ -63,8 +63,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         surgeon as string
       );
 
+      // Also get case-type specific REDO statistics
+      const caseTypeOnlyCases = await storage.getAllSurgicalCases().then(allCases => 
+        allCases.filter(c => c.caseType === caseType)
+      );
+
+      // Calculate case-type specific REDO statistics
+      const caseTypeRedoStats = {
+        total: caseTypeOnlyCases.length,
+        redoCount: caseTypeOnlyCases.filter(c => c.redo === 'yes').length,
+        primaryCount: caseTypeOnlyCases.filter(c => c.redo === 'no').length
+      };
+      const redoPercentage = caseTypeRedoStats.total > 0 
+        ? Math.round((caseTypeRedoStats.redoCount / caseTypeRedoStats.total) * 100) 
+        : 0;
+
       if (similarCases.length === 0) {
-        return res.json({ suggestions: null, count: 0 });
+        return res.json({ 
+          suggestions: null, 
+          count: 0,
+          caseTypeStats: {
+            redoPercentage,
+            totalCaseTypeCases: caseTypeRedoStats.total,
+            message: caseTypeRedoStats.total > 0 
+              ? `${redoPercentage}% of ${caseType.toUpperCase()} cases in your history were REDOs`
+              : `No historical data for ${caseType.toUpperCase()} cases`
+          }
+        });
       }
 
       // Calculate most common values for each field
@@ -117,7 +142,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         suggestions,
         alternatives,
-        count: similarCases.length
+        count: similarCases.length,
+        caseTypeStats: {
+          redoPercentage,
+          totalCaseTypeCases: caseTypeRedoStats.total,
+          message: `${redoPercentage}% of ${caseType.toUpperCase()} cases in your history were REDOs`
+        }
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to generate suggestions" });

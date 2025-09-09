@@ -106,10 +106,26 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
             </div>
           ) : suggestions?.suggestions ? (
             <div className="space-y-4">
+              {/* Case Type REDO Statistics */}
+              {suggestions.caseTypeStats && (
+                <div className="bg-muted/50 border border-border rounded-lg p-3 mb-4">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-foreground">
+                      {getDisplayValue(caseType)} REDO Pattern:
+                    </span>
+                    <span className="text-primary font-semibold">
+                      {suggestions.caseTypeStats.redoPercentage}% REDO rate
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {suggestions.caseTypeStats.message}
+                  </p>
+                </div>
+              )}
               <div className="suggestion-card text-white p-4 rounded-lg">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-medium">
-                    Based on {suggestions.count} similar case{suggestions.count !== 1 ? 's' : ''}
+                    Based on {suggestions.count} similar {getDisplayValue(caseType)} case{suggestions.count !== 1 ? 's' : ''}
                   </span>
                   <Button variant="ghost" size="sm" className="text-white/80 hover:text-white h-auto p-1">
                     <ExternalLink className="h-4 w-4" />
@@ -199,6 +215,14 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
               <p className="text-sm">
                 No historical data found for this combination. This will be your first case with these parameters.
               </p>
+              {/* Show case-type stats even when no surgeon-specific data exists */}
+              {suggestions?.caseTypeStats && suggestions.caseTypeStats.totalCaseTypeCases > 0 && (
+                <div className="bg-muted/50 border border-border rounded-lg p-3 mt-4">
+                  <p className="text-xs text-muted-foreground">
+                    {suggestions.caseTypeStats.message}
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </CardContent>
