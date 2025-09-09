@@ -26,6 +26,7 @@ export default function Home() {
               <SuggestionsPanel 
                 caseType={selectedCaseType}
                 surgeon={selectedSurgeon}
+                onViewAllCases={() => setActiveTab('history')}
               />
             </div>
           </div>

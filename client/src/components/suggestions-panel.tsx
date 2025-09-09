@@ -7,9 +7,10 @@ import { useToast } from "@/hooks/use-toast";
 interface SuggestionsPanelProps {
   caseType: string;
   surgeon: string;
+  onViewAllCases?: () => void;
 }
 
-export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanelProps) {
+export default function SuggestionsPanel({ caseType, surgeon, onViewAllCases }: SuggestionsPanelProps) {
   const { toast } = useToast();
 
   const { data: suggestions, isLoading } = useQuery({
@@ -308,6 +309,7 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
           <Button 
             variant="ghost" 
             className="w-full mt-4 text-primary hover:text-primary/80"
+            onClick={onViewAllCases}
             data-testid="button-view-all-cases"
           >
             View All Cases →
