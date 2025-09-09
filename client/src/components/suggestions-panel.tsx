@@ -75,6 +75,8 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
       "left-heart-bypass": "Left Heart Bypass",
       "lung-tx": "Lung TX",
       "heart-tx": "Heart TX",
+      "yes": "Yes",
+      "no": "No",
     };
     return displayMap[value] || value;
   };
@@ -115,6 +117,12 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
                 </div>
                 
                 <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span>REDO:</span>
+                    <span className="font-medium" data-testid="text-suggested-redo">
+                      {getDisplayValue(suggestions.suggestions.redo)}
+                    </span>
+                  </div>
                   <div className="flex justify-between">
                     <span>Patient Size:</span>
                     <span className="font-medium" data-testid="text-suggested-patient-size">

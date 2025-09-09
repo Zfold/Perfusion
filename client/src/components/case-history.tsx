@@ -105,6 +105,8 @@ export default function CaseHistory() {
       "left-heart-bypass": "Left Heart Bypass",
       "lung-tx": "Lung TX",
       "heart-tx": "Heart TX",
+      "yes": "Yes",
+      "no": "No",
     };
     return displayMap[value] || value;
   };
@@ -177,6 +179,7 @@ export default function CaseHistory() {
               <TableRow className="bg-muted/30">
                 <TableHead className="text-foreground">Date</TableHead>
                 <TableHead className="text-foreground">Case Type</TableHead>
+                <TableHead className="text-foreground">REDO</TableHead>
                 <TableHead className="text-foreground">Surgeon</TableHead>
                 <TableHead className="text-foreground">Patient Size</TableHead>
                 <TableHead className="text-foreground">Arterial Cannula</TableHead>
@@ -194,6 +197,9 @@ export default function CaseHistory() {
                     </TableCell>
                     <TableCell className="text-foreground">
                       {getDisplayValue(case_.caseType)}
+                    </TableCell>
+                    <TableCell className="text-foreground">
+                      {getDisplayValue(case_.redo)}
                     </TableCell>
                     <TableCell className="text-foreground">
                       {getDisplayValue(case_.surgeon)}
@@ -264,7 +270,7 @@ export default function CaseHistory() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                     {searchTerm || filterCaseType ? "No cases match your search criteria." : "No cases found. Create your first case to get started."}
                   </TableCell>
                 </TableRow>

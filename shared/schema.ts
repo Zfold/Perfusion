@@ -12,6 +12,7 @@ export const users = pgTable("users", {
 export const surgicalCases = pgTable("surgical_cases", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   caseType: text("case_type").notNull(),
+  redo: text("redo").notNull(),
   patientSize: text("patient_size").notNull(),
   surgeon: text("surgeon").notNull(),
   arterialCannula: text("arterial_cannula").notNull(),

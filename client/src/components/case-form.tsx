@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Save, RotateCcw } from "lucide-react";
 
 interface CaseFormProps {
@@ -82,6 +83,7 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
     resolver: zodResolver(insertSurgicalCaseSchema),
     defaultValues: {
       caseType: "",
+      redo: "",
       patientSize: "",
       surgeon: "",
       arterialCannula: "",
@@ -125,6 +127,7 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
   };
 
   const applySuggestions = (suggestions: any) => {
+    if (suggestions.redo) form.setValue("redo", suggestions.redo);
     if (suggestions.patientSize) form.setValue("patientSize", suggestions.patientSize);
     if (suggestions.arterialCannula) form.setValue("arterialCannula", suggestions.arterialCannula);
     if (suggestions.venousCannula) form.setValue("venousCannula", suggestions.venousCannula);
@@ -175,6 +178,40 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                       ))}
                     </SelectContent>
                   </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="redo"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-foreground">
+                    REDO <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      className="flex flex-row space-x-6"
+                      data-testid="radio-group-redo"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="yes" id="redo-yes" />
+                        <label htmlFor="redo-yes" className="text-sm font-medium cursor-pointer">
+                          Yes
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="no" id="redo-no" />
+                        <label htmlFor="redo-no" className="text-sm font-medium cursor-pointer">
+                          No
+                        </label>
+                      </div>
+                    </RadioGroup>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

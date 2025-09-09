@@ -69,6 +69,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Calculate most common values for each field
       const fieldCounts = {
+        redo: {} as Record<string, number>,
         patientSize: {} as Record<string, number>,
         arterialCannula: {} as Record<string, number>,
         venousCannula: {} as Record<string, number>,
@@ -76,6 +77,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       similarCases.forEach(surgicalCase => {
+        fieldCounts.redo[surgicalCase.redo] = (fieldCounts.redo[surgicalCase.redo] || 0) + 1;
         fieldCounts.patientSize[surgicalCase.patientSize] = (fieldCounts.patientSize[surgicalCase.patientSize] || 0) + 1;
         fieldCounts.arterialCannula[surgicalCase.arterialCannula] = (fieldCounts.arterialCannula[surgicalCase.arterialCannula] || 0) + 1;
         fieldCounts.venousCannula[surgicalCase.venousCannula] = (fieldCounts.venousCannula[surgicalCase.venousCannula] || 0) + 1;
@@ -88,6 +90,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const suggestions = {
+        redo: getMostCommon(fieldCounts.redo),
         patientSize: getMostCommon(fieldCounts.patientSize),
         arterialCannula: getMostCommon(fieldCounts.arterialCannula),
         venousCannula: getMostCommon(fieldCounts.venousCannula),
@@ -104,6 +107,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const alternatives = {
+        redo: getAlternatives(fieldCounts.redo, suggestions.redo),
         patientSize: getAlternatives(fieldCounts.patientSize, suggestions.patientSize),
         arterialCannula: getAlternatives(fieldCounts.arterialCannula, suggestions.arterialCannula),
         venousCannula: getAlternatives(fieldCounts.venousCannula, suggestions.venousCannula),
