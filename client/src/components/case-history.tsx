@@ -93,10 +93,18 @@ export default function CaseHistory() {
       "dr-patel": "Dr. Patel",
       "dr-williams": "Dr. Williams",
       "cabg": "CABG",
-      "valve": "Valve Replacement",
-      "aortic": "Aortic Surgery",
-      "pediatric": "Pediatric Cardiac",
-      "transplant": "Heart Transplant",
+      "avr": "AVR",
+      "mvr-avr": "MVR-AVR",
+      "tvr": "TVR",
+      "triple-valve": "Triple Valve",
+      "cabg-valve": "CABG-VALVE",
+      "ascending-aneurysm": "Ascending Aneurysm",
+      "ascending-avr": "Ascending AVR",
+      "total-arch": "Total Arch",
+      "circ-arrest": "Circ Arrest",
+      "left-heart-bypass": "Left Heart Bypass",
+      "lung-tx": "Lung TX",
+      "heart-tx": "Heart TX",
     };
     return displayMap[value] || value;
   };
@@ -144,10 +152,18 @@ export default function CaseHistory() {
               <SelectContent>
                 <SelectItem value="">All Case Types</SelectItem>
                 <SelectItem value="cabg">CABG</SelectItem>
-                <SelectItem value="valve">Valve Replacement</SelectItem>
-                <SelectItem value="aortic">Aortic Surgery</SelectItem>
-                <SelectItem value="pediatric">Pediatric Cardiac</SelectItem>
-                <SelectItem value="transplant">Heart Transplant</SelectItem>
+                <SelectItem value="avr">AVR</SelectItem>
+                <SelectItem value="mvr-avr">MVR-AVR</SelectItem>
+                <SelectItem value="tvr">TVR</SelectItem>
+                <SelectItem value="triple-valve">Triple Valve</SelectItem>
+                <SelectItem value="cabg-valve">CABG-VALVE</SelectItem>
+                <SelectItem value="ascending-aneurysm">Ascending Aneurysm</SelectItem>
+                <SelectItem value="ascending-avr">Ascending AVR</SelectItem>
+                <SelectItem value="total-arch">Total Arch</SelectItem>
+                <SelectItem value="circ-arrest">Circ Arrest</SelectItem>
+                <SelectItem value="left-heart-bypass">Left Heart Bypass</SelectItem>
+                <SelectItem value="lung-tx">Lung TX</SelectItem>
+                <SelectItem value="heart-tx">Heart TX</SelectItem>
               </SelectContent>
             </Select>
           </div>

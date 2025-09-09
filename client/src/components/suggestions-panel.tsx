@@ -63,10 +63,18 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
       "dr-patel": "Dr. Patel",
       "dr-williams": "Dr. Williams",
       "cabg": "CABG",
-      "valve": "Valve Replacement",
-      "aortic": "Aortic Surgery",
-      "pediatric": "Pediatric Cardiac",
-      "transplant": "Heart Transplant",
+      "avr": "AVR",
+      "mvr-avr": "MVR-AVR",
+      "tvr": "TVR",
+      "triple-valve": "Triple Valve",
+      "cabg-valve": "CABG-VALVE",
+      "ascending-aneurysm": "Ascending Aneurysm",
+      "ascending-avr": "Ascending AVR",
+      "total-arch": "Total Arch",
+      "circ-arrest": "Circ Arrest",
+      "left-heart-bypass": "Left Heart Bypass",
+      "lung-tx": "Lung TX",
+      "heart-tx": "Heart TX",
     };
     return displayMap[value] || value;
   };

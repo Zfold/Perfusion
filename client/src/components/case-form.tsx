@@ -17,10 +17,18 @@ interface CaseFormProps {
 
 const CASE_TYPES = [
   { value: "cabg", label: "CABG" },
-  { value: "valve", label: "Valve Replacement" },
-  { value: "aortic", label: "Aortic Surgery" },
-  { value: "pediatric", label: "Pediatric Cardiac" },
-  { value: "transplant", label: "Heart Transplant" },
+  { value: "avr", label: "AVR" },
+  { value: "mvr-avr", label: "MVR-AVR" },
+  { value: "tvr", label: "TVR" },
+  { value: "triple-valve", label: "Triple Valve" },
+  { value: "cabg-valve", label: "CABG-VALVE" },
+  { value: "ascending-aneurysm", label: "Ascending Aneurysm" },
+  { value: "ascending-avr", label: "Ascending AVR" },
+  { value: "total-arch", label: "Total Arch" },
+  { value: "circ-arrest", label: "Circ Arrest" },
+  { value: "left-heart-bypass", label: "Left Heart Bypass" },
+  { value: "lung-tx", label: "Lung TX" },
+  { value: "heart-tx", label: "Heart TX" },
 ];
 
 const PATIENT_SIZES = [
