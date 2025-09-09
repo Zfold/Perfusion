@@ -21,7 +21,6 @@ interface CaseFormProps {
 
 
 const SURGEONS = [
-  { value: "dr-martinez", label: "Dr. Martinez" },
   { value: "dr-davies", label: "Dr. Davies" },
   { value: "dr-still", label: "Dr. Still" },
   { value: "dr-lewis", label: "Dr. Lewis" },
@@ -49,11 +48,9 @@ const ARTERIAL_CANNULAS = [
 
 
 const CARDIOPLEGIA_TYPES = [
-  { value: "cold-blood", label: "Cold Blood Cardioplegia" },
-  { value: "warm-blood", label: "Warm Blood Cardioplegia" },
-  { value: "crystalloid", label: "Crystalloid Cardioplegia" },
-  { value: "del-nido", label: "Del Nido Cardioplegia" },
-  { value: "histidine", label: "Histidine-Based" },
+  { value: "micro-blood", label: "Micro-Blood" },
+  { value: "micro-del-nido", label: "Micro-Del Nido" },
+  { value: "crystalloid-del-nido", label: "Crystalloid Del Nido" },
 ];
 
 export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseFormProps) {
