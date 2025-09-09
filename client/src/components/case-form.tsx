@@ -95,11 +95,11 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
     const heightNum = parseFloat(height);
     if (!isNaN(weightNum) && !isNaN(heightNum) && weightNum > 0 && heightNum > 0) {
       const bsa = calculateBSA(weightNum, heightNum);
-      form.setValue("bsa", bsa.toString());
+      form.setValue("bsa", bsa.toString(), { shouldDirty: true });
     } else if (weight === "" || height === "") {
-      form.setValue("bsa", "");
+      form.setValue("bsa", "", { shouldDirty: true });
     }
-  }, [weight, height, form]);
+  }, [weight, height, form.setValue]);
 
   const createCaseMutation = useMutation({
     mutationFn: async (data: InsertSurgicalCase) => {
