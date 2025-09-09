@@ -201,7 +201,7 @@ export default function CaseHistory() {
                       {new Date(case_.createdAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="text-foreground">
-                      {getDisplayValue(case_.caseType)}
+                      {case_.caseType}
                     </TableCell>
                     <TableCell className="text-foreground">
                       {getDisplayValue(case_.redo)}

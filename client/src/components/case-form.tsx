@@ -18,21 +18,6 @@ interface CaseFormProps {
   onSurgeonChange: (surgeon: string) => void;
 }
 
-const CASE_TYPES = [
-  { value: "cabg", label: "CABG" },
-  { value: "avr", label: "AVR" },
-  { value: "mvr-avr", label: "MVR-AVR" },
-  { value: "tvr", label: "TVR" },
-  { value: "triple-valve", label: "Triple Valve" },
-  { value: "cabg-valve", label: "CABG-VALVE" },
-  { value: "ascending-aneurysm", label: "Ascending Aneurysm" },
-  { value: "ascending-avr", label: "Ascending AVR" },
-  { value: "total-arch", label: "Total Arch" },
-  { value: "circ-arrest", label: "Circ Arrest" },
-  { value: "left-heart-bypass", label: "Left Heart Bypass" },
-  { value: "lung-tx", label: "Lung TX" },
-  { value: "heart-tx", label: "Heart TX" },
-];
 
 
 const SURGEONS = [
@@ -189,28 +174,19 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                   <FormLabel className="text-foreground">
                     Case Type <span className="text-destructive">*</span>
                   </FormLabel>
-                  <Select 
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                      onCaseTypeChange(value);
-                      // Clear REDO selection when case type changes
-                      form.setValue("redo", "");
-                    }} 
-                    value={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger data-testid="select-case-type">
-                        <SelectValue placeholder="Select case type..." />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {CASE_TYPES.map((type) => (
-                        <SelectItem key={type.value} value={type.value}>
-                          {type.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input 
+                      placeholder="Enter case type..." 
+                      {...field}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        onCaseTypeChange(e.target.value);
+                        // Clear REDO selection when case type changes
+                        form.setValue("redo", "");
+                      }}
+                      data-testid="input-case-type"
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -226,7 +202,7 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                   </FormLabel>
                   {form.watch("caseType") && (
                     <p className="text-xs text-muted-foreground mb-2">
-                      Is this a repeat/revision of a previous {CASE_TYPES.find(type => type.value === form.watch("caseType"))?.label} procedure?
+                      Is this a repeat/revision of a previous {form.watch("caseType")} procedure?
                     </p>
                   )}
                   <FormControl>

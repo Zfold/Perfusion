@@ -111,7 +111,7 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
                 <div className="bg-muted/50 border border-border rounded-lg p-3 mb-4">
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-medium text-foreground">
-                      {getDisplayValue(caseType)} REDO Pattern:
+                      {caseType} REDO Pattern:
                     </span>
                     <span className="text-primary font-semibold">
                       {suggestions.caseTypeStats.redoPercentage}% REDO rate
@@ -125,7 +125,7 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
               <div className="suggestion-card text-white p-4 rounded-lg">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-medium">
-                    Based on {suggestions.count} similar {getDisplayValue(caseType)} case{suggestions.count !== 1 ? 's' : ''}
+                    Based on {suggestions.count} similar {caseType} case{suggestions.count !== 1 ? 's' : ''}
                   </span>
                   <Button variant="ghost" size="sm" className="text-white/80 hover:text-white h-auto p-1">
                     <ExternalLink className="h-4 w-4" />
@@ -277,7 +277,7 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-medium text-foreground">
-                      {getDisplayValue(case_.caseType)}
+                      {case_.caseType}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {new Date(case_.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
