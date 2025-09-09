@@ -79,10 +79,10 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
   // Calculate BSA when weight or height changes
   const calculateBSA = (weightKg: number, heightCm: number): number => {
     if (!weightKg || !heightCm || weightKg <= 0 || heightCm <= 0) return 0;
-    // BSA = 0.0003207 × H^0.3 × (1000W)^(0.7285 - 0.0188 × log10(W))
-    const H = heightCm;
+    // BSA = 0.007184 × W^0.425 × H^0.725
     const W = weightKg;
-    const bsa = 0.0003207 * Math.pow(H, 0.3) * Math.pow(1000 * W, 0.7285 - 0.0188 * Math.log10(W));
+    const H = heightCm;
+    const bsa = 0.007184 * Math.pow(W, 0.425) * Math.pow(H, 0.725);
     return Math.round(bsa * 100) / 100; // Round to 2 decimal places
   };
 
