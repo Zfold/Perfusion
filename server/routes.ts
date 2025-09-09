@@ -1,0 +1,166 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertSurgicalCaseSchema } from "@shared/schema";
+import { z } from "zod";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Create a new surgical case
+  app.post("/api/cases", async (req, res) => {
+    try {
+      const validatedData = insertSurgicalCaseSchema.parse(req.body);
+      const surgicalCase = await storage.createSurgicalCase(validatedData);
+      res.json(surgicalCase);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid case data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create case" });
+      }
+    }
+  });
+
+  // Get all surgical cases
+  app.get("/api/cases", async (req, res) => {
+    try {
+      const cases = await storage.getAllSurgicalCases();
+      res.json(cases);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch cases" });
+    }
+  });
+
+  // Get similar cases for suggestions
+  app.get("/api/cases/similar", async (req, res) => {
+    try {
+      const { caseType, surgeon } = req.query;
+      
+      if (!caseType || !surgeon) {
+        return res.status(400).json({ message: "caseType and surgeon are required" });
+      }
+
+      const similarCases = await storage.getSimilarCases(
+        caseType as string,
+        surgeon as string
+      );
+      res.json(similarCases);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch similar cases" });
+    }
+  });
+
+  // Get suggestions based on similar cases
+  app.get("/api/suggestions", async (req, res) => {
+    try {
+      const { caseType, surgeon } = req.query;
+      
+      if (!caseType || !surgeon) {
+        return res.status(400).json({ message: "caseType and surgeon are required" });
+      }
+
+      const similarCases = await storage.getSimilarCases(
+        caseType as string,
+        surgeon as string
+      );
+
+      if (similarCases.length === 0) {
+        return res.json({ suggestions: null, count: 0 });
+      }
+
+      // Calculate most common values for each field
+      const fieldCounts = {
+        patientSize: {} as Record<string, number>,
+        arterialCannula: {} as Record<string, number>,
+        venousCannula: {} as Record<string, number>,
+        cardioplegiaType: {} as Record<string, number>,
+      };
+
+      similarCases.forEach(surgicalCase => {
+        fieldCounts.patientSize[surgicalCase.patientSize] = (fieldCounts.patientSize[surgicalCase.patientSize] || 0) + 1;
+        fieldCounts.arterialCannula[surgicalCase.arterialCannula] = (fieldCounts.arterialCannula[surgicalCase.arterialCannula] || 0) + 1;
+        fieldCounts.venousCannula[surgicalCase.venousCannula] = (fieldCounts.venousCannula[surgicalCase.venousCannula] || 0) + 1;
+        fieldCounts.cardioplegiaType[surgicalCase.cardioplegiaType] = (fieldCounts.cardioplegiaType[surgicalCase.cardioplegiaType] || 0) + 1;
+      });
+
+      // Get most common value for each field
+      const getMostCommon = (counts: Record<string, number>) => {
+        return Object.entries(counts).reduce((a, b) => counts[a[0]] > counts[b[0]] ? a : b)[0];
+      };
+
+      const suggestions = {
+        patientSize: getMostCommon(fieldCounts.patientSize),
+        arterialCannula: getMostCommon(fieldCounts.arterialCannula),
+        venousCannula: getMostCommon(fieldCounts.venousCannula),
+        cardioplegiaType: getMostCommon(fieldCounts.cardioplegiaType),
+      };
+
+      // Get alternative options (second most common)
+      const getAlternatives = (counts: Record<string, number>, exclude: string) => {
+        return Object.entries(counts)
+          .filter(([key]) => key !== exclude)
+          .sort(([, a], [, b]) => b - a)
+          .slice(0, 2)
+          .map(([key, count]) => ({ value: key, count }));
+      };
+
+      const alternatives = {
+        patientSize: getAlternatives(fieldCounts.patientSize, suggestions.patientSize),
+        arterialCannula: getAlternatives(fieldCounts.arterialCannula, suggestions.arterialCannula),
+        venousCannula: getAlternatives(fieldCounts.venousCannula, suggestions.venousCannula),
+        cardioplegiaType: getAlternatives(fieldCounts.cardioplegiaType, suggestions.cardioplegiaType),
+      };
+
+      res.json({
+        suggestions,
+        alternatives,
+        count: similarCases.length
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to generate suggestions" });
+    }
+  });
+
+  // Get a specific case by ID
+  app.get("/api/cases/:id", async (req, res) => {
+    try {
+      const surgicalCase = await storage.getSurgicalCaseById(req.params.id);
+      if (!surgicalCase) {
+        return res.status(404).json({ message: "Case not found" });
+      }
+      res.json(surgicalCase);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch case" });
+    }
+  });
+
+  // Update a case
+  app.patch("/api/cases/:id", async (req, res) => {
+    try {
+      const validatedData = insertSurgicalCaseSchema.partial().parse(req.body);
+      const surgicalCase = await storage.updateSurgicalCase(req.params.id, validatedData);
+      if (!surgicalCase) {
+        return res.status(404).json({ message: "Case not found" });
+      }
+      res.json(surgicalCase);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid case data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to update case" });
+      }
+    }
+  });
+
+  // Delete a case
+  app.delete("/api/cases/:id", async (req, res) => {
+    try {
+      await storage.deleteSurgicalCase(req.params.id);
+      res.json({ message: "Case deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete case" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
