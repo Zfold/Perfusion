@@ -1,6 +1,6 @@
 import { surgicalCases, type SurgicalCase, type InsertSurgicalCase } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
   createSurgicalCase(surgicalCase: InsertSurgicalCase): Promise<SurgicalCase>;
@@ -40,7 +40,7 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(surgicalCases)
       .where(and(
-        eq(surgicalCases.caseType, caseType),
+        sql`LOWER(${surgicalCases.caseType}) = LOWER(${caseType})`,
         eq(surgicalCases.surgeon, surgeon)
       ))
       .orderBy(desc(surgicalCases.createdAt))
