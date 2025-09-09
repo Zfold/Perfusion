@@ -99,7 +99,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         height: {} as Record<string, number>,
         bsa: {} as Record<string, number>,
         arterialCannula: {} as Record<string, number>,
-        venousCannula: {} as Record<string, number>,
+        svcEntry: {} as Record<string, number>,
+        ivcEntry: {} as Record<string, number>,
+        femVenous: {} as Record<string, number>,
+        femArterial: {} as Record<string, number>,
         cardioplegiaType: {} as Record<string, number>,
       };
 
@@ -109,7 +112,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         fieldCounts.height[surgicalCase.height] = (fieldCounts.height[surgicalCase.height] || 0) + 1;
         fieldCounts.bsa[surgicalCase.bsa] = (fieldCounts.bsa[surgicalCase.bsa] || 0) + 1;
         fieldCounts.arterialCannula[surgicalCase.arterialCannula] = (fieldCounts.arterialCannula[surgicalCase.arterialCannula] || 0) + 1;
-        fieldCounts.venousCannula[surgicalCase.venousCannula] = (fieldCounts.venousCannula[surgicalCase.venousCannula] || 0) + 1;
+        fieldCounts.svcEntry[surgicalCase.svcEntry] = (fieldCounts.svcEntry[surgicalCase.svcEntry] || 0) + 1;
+        fieldCounts.ivcEntry[surgicalCase.ivcEntry] = (fieldCounts.ivcEntry[surgicalCase.ivcEntry] || 0) + 1;
+        fieldCounts.femVenous[surgicalCase.femVenous] = (fieldCounts.femVenous[surgicalCase.femVenous] || 0) + 1;
+        fieldCounts.femArterial[surgicalCase.femArterial] = (fieldCounts.femArterial[surgicalCase.femArterial] || 0) + 1;
         fieldCounts.cardioplegiaType[surgicalCase.cardioplegiaType] = (fieldCounts.cardioplegiaType[surgicalCase.cardioplegiaType] || 0) + 1;
       });
 
@@ -124,7 +130,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         height: getMostCommon(fieldCounts.height),
         bsa: getMostCommon(fieldCounts.bsa),
         arterialCannula: getMostCommon(fieldCounts.arterialCannula),
-        venousCannula: getMostCommon(fieldCounts.venousCannula),
+        svcEntry: getMostCommon(fieldCounts.svcEntry),
+        ivcEntry: getMostCommon(fieldCounts.ivcEntry),
+        femVenous: getMostCommon(fieldCounts.femVenous),
+        femArterial: getMostCommon(fieldCounts.femArterial),
         cardioplegiaType: getMostCommon(fieldCounts.cardioplegiaType),
       };
 
@@ -143,7 +152,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         height: getAlternatives(fieldCounts.height, suggestions.height),
         bsa: getAlternatives(fieldCounts.bsa, suggestions.bsa),
         arterialCannula: getAlternatives(fieldCounts.arterialCannula, suggestions.arterialCannula),
-        venousCannula: getAlternatives(fieldCounts.venousCannula, suggestions.venousCannula),
+        svcEntry: getAlternatives(fieldCounts.svcEntry, suggestions.svcEntry),
+        ivcEntry: getAlternatives(fieldCounts.ivcEntry, suggestions.ivcEntry),
+        femVenous: getAlternatives(fieldCounts.femVenous, suggestions.femVenous),
+        femArterial: getAlternatives(fieldCounts.femArterial, suggestions.femArterial),
         cardioplegiaType: getAlternatives(fieldCounts.cardioplegiaType, suggestions.cardioplegiaType),
       };
 

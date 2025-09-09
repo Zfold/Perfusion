@@ -185,7 +185,10 @@ export default function CaseHistory() {
                 <TableHead className="text-foreground">Height (cm)</TableHead>
                 <TableHead className="text-foreground">BSA (m²)</TableHead>
                 <TableHead className="text-foreground">Arterial Cannula</TableHead>
-                <TableHead className="text-foreground">Venous Cannula</TableHead>
+                <TableHead className="text-foreground">SVC Entry</TableHead>
+                <TableHead className="text-foreground">IVC Entry</TableHead>
+                <TableHead className="text-foreground">Fem Venous</TableHead>
+                <TableHead className="text-foreground">Fem Arterial</TableHead>
                 <TableHead className="text-foreground">Cardioplegia</TableHead>
                 <TableHead className="text-right text-foreground">Actions</TableHead>
               </TableRow>
@@ -219,7 +222,16 @@ export default function CaseHistory() {
                       {getDisplayValue(case_.arterialCannula)}
                     </TableCell>
                     <TableCell className="text-foreground">
-                      {getDisplayValue(case_.venousCannula)}
+                      {case_.svcEntry || '-'}
+                    </TableCell>
+                    <TableCell className="text-foreground">
+                      {case_.ivcEntry || '-'}
+                    </TableCell>
+                    <TableCell className="text-foreground">
+                      {case_.femVenous || '-'}
+                    </TableCell>
+                    <TableCell className="text-foreground">
+                      {case_.femArterial || '-'}
                     </TableCell>
                     <TableCell className="text-foreground">
                       {getDisplayValue(case_.cardioplegiaType)}
@@ -278,7 +290,7 @@ export default function CaseHistory() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={14} className="text-center py-8 text-muted-foreground">
                     {searchTerm || filterCaseType ? "No cases match your search criteria." : "No cases found. Create your first case to get started."}
                   </TableCell>
                 </TableRow>

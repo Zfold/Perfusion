@@ -62,14 +62,6 @@ const ARTERIAL_CANNULAS = [
   { value: "22-optisite", label: "22 Optisite" },
 ];
 
-const VENOUS_CANNULAS = [
-  { value: "28fr-straight", label: "28 French Straight" },
-  { value: "32fr-straight", label: "32 French Straight" },
-  { value: "36fr-straight", label: "36 French Straight" },
-  { value: "28fr-angled", label: "28 French Angled" },
-  { value: "32fr-angled", label: "32 French Angled" },
-  { value: "14fr-pediatric", label: "14 French (Pediatric)" },
-];
 
 const CARDIOPLEGIA_TYPES = [
   { value: "cold-blood", label: "Cold Blood Cardioplegia" },
@@ -93,7 +85,10 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
       bsa: "",
       surgeon: "",
       arterialCannula: "",
-      venousCannula: "",
+      svcEntry: "",
+      ivcEntry: "",
+      femVenous: "",
+      femArterial: "",
       cardioplegiaType: "",
     },
   });
@@ -163,7 +158,10 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
     if (suggestions.height) form.setValue("height", suggestions.height);
     if (suggestions.bsa) form.setValue("bsa", suggestions.bsa);
     if (suggestions.arterialCannula) form.setValue("arterialCannula", suggestions.arterialCannula);
-    if (suggestions.venousCannula) form.setValue("venousCannula", suggestions.venousCannula);
+    if (suggestions.svcEntry) form.setValue("svcEntry", suggestions.svcEntry);
+    if (suggestions.ivcEntry) form.setValue("ivcEntry", suggestions.ivcEntry);
+    if (suggestions.femVenous) form.setValue("femVenous", suggestions.femVenous);
+    if (suggestions.femArterial) form.setValue("femArterial", suggestions.femArterial);
     if (suggestions.cardioplegiaType) form.setValue("cardioplegiaType", suggestions.cardioplegiaType);
   };
 
@@ -387,32 +385,76 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="venousCannula"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-foreground">
-                    Venous Cannula <span className="text-destructive">*</span>
-                  </FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="svcEntry"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">SVC Entry</FormLabel>
                     <FormControl>
-                      <SelectTrigger data-testid="select-venous-cannula">
-                        <SelectValue placeholder="Select venous cannula..." />
-                      </SelectTrigger>
+                      <Input 
+                        placeholder="SVC cannula" 
+                        {...field} 
+                        data-testid="input-svc-entry"
+                      />
                     </FormControl>
-                    <SelectContent>
-                      {VENOUS_CANNULAS.map((cannula) => (
-                        <SelectItem key={cannula.value} value={cannula.value}>
-                          {cannula.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="ivcEntry"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">IVC Entry</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="IVC cannula" 
+                        {...field} 
+                        data-testid="input-ivc-entry"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="femVenous"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">Fem Venous</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Femoral venous cannula" 
+                        {...field} 
+                        data-testid="input-fem-venous"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="femArterial"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">Fem Arterial</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Femoral arterial cannula" 
+                        {...field} 
+                        data-testid="input-fem-arterial"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <FormField
               control={form.control}

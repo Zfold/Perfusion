@@ -164,9 +164,27 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Venous Cannula:</span>
-                    <span className="font-medium" data-testid="text-suggested-venous-cannula">
-                      {getDisplayValue(suggestions.suggestions.venousCannula)}
+                    <span>SVC Entry:</span>
+                    <span className="font-medium" data-testid="text-suggested-svc-entry">
+                      {suggestions.suggestions.svcEntry || 'Not specified'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>IVC Entry:</span>
+                    <span className="font-medium" data-testid="text-suggested-ivc-entry">
+                      {suggestions.suggestions.ivcEntry || 'Not specified'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Fem Venous:</span>
+                    <span className="font-medium" data-testid="text-suggested-fem-venous">
+                      {suggestions.suggestions.femVenous || 'Not specified'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Fem Arterial:</span>
+                    <span className="font-medium" data-testid="text-suggested-fem-arterial">
+                      {suggestions.suggestions.femArterial || 'Not specified'}
                     </span>
                   </div>
                   <div className="flex justify-between">
