@@ -23,6 +23,7 @@ export const surgicalCases = pgTable("surgical_cases", {
   femVenous: text("fem_venous").notNull().default(""),
   femArterial: text("fem_arterial").notNull().default(""),
   cardioplegiaType: text("cardioplegia_type").notNull(),
+  notes: text("notes").notNull().default(""),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -38,6 +39,7 @@ export const insertSurgicalCaseSchema = createInsertSchema(surgicalCases)
     ivcEntry: z.string().optional(),
     femVenous: z.string().optional(),
     femArterial: z.string().optional(),
+    notes: z.string().optional(),
   });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;

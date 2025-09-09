@@ -75,6 +75,7 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
       femVenous: "",
       femArterial: "",
       cardioplegiaType: "",
+      notes: "",
     },
   });
 
@@ -148,6 +149,7 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
     if (suggestions.femVenous) form.setValue("femVenous", suggestions.femVenous);
     if (suggestions.femArterial) form.setValue("femArterial", suggestions.femArterial);
     if (suggestions.cardioplegiaType) form.setValue("cardioplegiaType", suggestions.cardioplegiaType);
+    if (suggestions.notes) form.setValue("notes", suggestions.notes);
   };
 
   // Expose applySuggestions to parent components via window
@@ -454,6 +456,25 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                       ))}
                     </SelectContent>
                   </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-foreground">Notes</FormLabel>
+                  <FormControl>
+                    <textarea
+                      className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-vertical"
+                      placeholder="Document any unusual events, complications, or special considerations during the procedure..."
+                      {...field}
+                      data-testid="textarea-notes"
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

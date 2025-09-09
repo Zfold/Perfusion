@@ -193,6 +193,14 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
                       {getDisplayValue(suggestions.suggestions.cardioplegiaType)}
                     </span>
                   </div>
+                  {suggestions.suggestions.notes && (
+                    <div className="flex flex-col space-y-1">
+                      <span>Common Notes:</span>
+                      <span className="text-sm text-muted-foreground italic" data-testid="text-suggested-notes">
+                        {suggestions.suggestions.notes}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 
                 <div className="flex space-x-2 mt-4">

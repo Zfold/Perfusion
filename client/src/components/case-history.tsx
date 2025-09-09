@@ -190,6 +190,7 @@ export default function CaseHistory() {
                 <TableHead className="text-foreground">Fem Venous</TableHead>
                 <TableHead className="text-foreground">Fem Arterial</TableHead>
                 <TableHead className="text-foreground">Cardioplegia</TableHead>
+                <TableHead className="text-foreground">Notes</TableHead>
                 <TableHead className="text-right text-foreground">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -235,6 +236,15 @@ export default function CaseHistory() {
                     </TableCell>
                     <TableCell className="text-foreground">
                       {getDisplayValue(case_.cardioplegiaType)}
+                    </TableCell>
+                    <TableCell className="text-foreground max-w-[200px]">
+                      {case_.notes ? (
+                        <div className="truncate" title={case_.notes}>
+                          {case_.notes}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end space-x-2">
@@ -290,7 +300,7 @@ export default function CaseHistory() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={14} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={15} className="text-center py-8 text-muted-foreground">
                     {searchTerm || filterCaseType ? "No cases match your search criteria." : "No cases found. Create your first case to get started."}
                   </TableCell>
                 </TableRow>

@@ -104,6 +104,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         femVenous: {} as Record<string, number>,
         femArterial: {} as Record<string, number>,
         cardioplegiaType: {} as Record<string, number>,
+        notes: {} as Record<string, number>,
       };
 
       similarCases.forEach(surgicalCase => {
@@ -117,6 +118,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         fieldCounts.femVenous[surgicalCase.femVenous] = (fieldCounts.femVenous[surgicalCase.femVenous] || 0) + 1;
         fieldCounts.femArterial[surgicalCase.femArterial] = (fieldCounts.femArterial[surgicalCase.femArterial] || 0) + 1;
         fieldCounts.cardioplegiaType[surgicalCase.cardioplegiaType] = (fieldCounts.cardioplegiaType[surgicalCase.cardioplegiaType] || 0) + 1;
+        fieldCounts.notes[surgicalCase.notes] = (fieldCounts.notes[surgicalCase.notes] || 0) + 1;
       });
 
       // Get most common value for each field
@@ -135,6 +137,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         femVenous: getMostCommon(fieldCounts.femVenous),
         femArterial: getMostCommon(fieldCounts.femArterial),
         cardioplegiaType: getMostCommon(fieldCounts.cardioplegiaType),
+        notes: getMostCommon(fieldCounts.notes),
       };
 
       // Get alternative options (second most common)
@@ -157,6 +160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         femVenous: getAlternatives(fieldCounts.femVenous, suggestions.femVenous),
         femArterial: getAlternatives(fieldCounts.femArterial, suggestions.femArterial),
         cardioplegiaType: getAlternatives(fieldCounts.cardioplegiaType, suggestions.cardioplegiaType),
+        notes: getAlternatives(fieldCounts.notes, suggestions.notes),
       };
 
       res.json({
