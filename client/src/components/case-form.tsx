@@ -36,11 +36,7 @@ const CASE_TYPES = [
 
 
 const SURGEONS = [
-  { value: "dr-anderson", label: "Dr. Anderson" },
-  { value: "dr-chen", label: "Dr. Chen" },
   { value: "dr-martinez", label: "Dr. Martinez" },
-  { value: "dr-patel", label: "Dr. Patel" },
-  { value: "dr-williams", label: "Dr. Williams" },
   { value: "dr-davies", label: "Dr. Davies" },
   { value: "dr-still", label: "Dr. Still" },
   { value: "dr-lewis", label: "Dr. Lewis" },
