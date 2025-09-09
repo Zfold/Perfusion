@@ -47,12 +47,19 @@ const SURGEONS = [
 ];
 
 const ARTERIAL_CANNULAS = [
-  { value: "20fr", label: "20 French" },
-  { value: "22fr", label: "22 French" },
-  { value: "24fr", label: "24 French" },
-  { value: "26fr", label: "26 French" },
-  { value: "8fr-pediatric", label: "8 French (Pediatric)" },
-  { value: "10fr-pediatric", label: "10 French (Pediatric)" },
+  { value: "20-curved", label: "20 Curved" },
+  { value: "22-curved", label: "22 Curved" },
+  { value: "7.0-mc3", label: "7.0 MC3" },
+  { value: "8.0-mc3", label: "8.0 MC3" },
+  { value: "22-eopa", label: "22 EOPA" },
+  { value: "24-eopa", label: "24 EOPA" },
+  { value: "15-femoral", label: "15 Femoral" },
+  { value: "17-femoral", label: "17 Femoral" },
+  { value: "19-femoral", label: "19 Femoral" },
+  { value: "21-femoral", label: "21 Femoral" },
+  { value: "18-optisite", label: "18 Optisite" },
+  { value: "20-optisite", label: "20 Optisite" },
+  { value: "22-optisite", label: "22 Optisite" },
 ];
 
 const VENOUS_CANNULAS = [
