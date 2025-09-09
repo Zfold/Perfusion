@@ -116,7 +116,7 @@ export default function CaseHistory() {
       Object.values(case_).some((value: any) => 
         value?.toString().toLowerCase().includes(searchTerm.toLowerCase())
       );
-    const matchesFilter = !filterCaseType || case_.caseType === filterCaseType;
+    const matchesFilter = !filterCaseType || filterCaseType === "all" || case_.caseType === filterCaseType;
     return matchesSearch && matchesFilter;
   });
 
@@ -152,7 +152,7 @@ export default function CaseHistory() {
                 <SelectValue placeholder="All Case Types" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Case Types</SelectItem>
+                <SelectItem value="all">All Case Types</SelectItem>
                 <SelectItem value="cabg">CABG</SelectItem>
                 <SelectItem value="avr">AVR</SelectItem>
                 <SelectItem value="mvr-avr">MVR-AVR</SelectItem>
