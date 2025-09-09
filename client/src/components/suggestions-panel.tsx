@@ -15,7 +15,7 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
   const { data: suggestions, isLoading } = useQuery({
     queryKey: ['/api/suggestions', caseType, surgeon],
     enabled: !!(caseType && surgeon),
-  });
+  }) as { data: any, isLoading: boolean };
 
   const { data: recentCases } = useQuery({
     queryKey: ['/api/cases'],
@@ -104,28 +104,28 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
               <p className="text-sm text-muted-foreground mt-2">Loading suggestions...</p>
             </div>
-          ) : suggestions?.suggestions ? (
+          ) : suggestions && suggestions.suggestions ? (
             <div className="space-y-4">
               {/* Case Type REDO Statistics */}
-              {suggestions.caseTypeStats && (
+              {suggestions && suggestions.caseTypeStats && (
                 <div className="bg-muted/50 border border-border rounded-lg p-3 mb-4">
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-medium text-foreground">
                       {caseType} REDO Pattern:
                     </span>
                     <span className="text-primary font-semibold">
-                      {suggestions.caseTypeStats.redoPercentage}% REDO rate
+                      {suggestions.caseTypeStats?.redoPercentage}% REDO rate
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {suggestions.caseTypeStats.message}
+                    {suggestions.caseTypeStats?.message}
                   </p>
                 </div>
               )}
               <div className="suggestion-card text-white p-4 rounded-lg">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-medium">
-                    Based on {suggestions.count} similar {caseType} case{suggestions.count !== 1 ? 's' : ''}
+                    Based on {suggestions?.count || 0} similar {caseType} case{(suggestions?.count || 0) !== 1 ? 's' : ''}
                   </span>
                   <Button variant="ghost" size="sm" className="text-white/80 hover:text-white h-auto p-1">
                     <ExternalLink className="h-4 w-4" />
@@ -136,68 +136,68 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
                   <div className="flex justify-between">
                     <span>REDO:</span>
                     <span className="font-medium" data-testid="text-suggested-redo">
-                      {getDisplayValue(suggestions.suggestions.redo)}
+                      {getDisplayValue(suggestions?.suggestions?.redo)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Weight:</span>
                     <span className="font-medium" data-testid="text-suggested-weight">
-                      {suggestions.suggestions.weight} kg
+                      {suggestions?.suggestions?.weight} kg
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Height:</span>
                     <span className="font-medium" data-testid="text-suggested-height">
-                      {suggestions.suggestions.height} cm
+                      {suggestions?.suggestions?.height} cm
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>BSA:</span>
                     <span className="font-medium" data-testid="text-suggested-bsa">
-                      {suggestions.suggestions.bsa} m²
+                      {suggestions?.suggestions?.bsa} m²
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Arterial Cannula:</span>
                     <span className="font-medium" data-testid="text-suggested-arterial-cannula">
-                      {getDisplayValue(suggestions.suggestions.arterialCannula)}
+                      {getDisplayValue(suggestions?.suggestions?.arterialCannula)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>SVC Entry:</span>
                     <span className="font-medium" data-testid="text-suggested-svc-entry">
-                      {suggestions.suggestions.svcEntry || 'Not specified'}
+                      {suggestions?.suggestions?.svcEntry || 'Not specified'}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>IVC Entry:</span>
                     <span className="font-medium" data-testid="text-suggested-ivc-entry">
-                      {suggestions.suggestions.ivcEntry || 'Not specified'}
+                      {suggestions?.suggestions?.ivcEntry || 'Not specified'}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Fem Venous:</span>
                     <span className="font-medium" data-testid="text-suggested-fem-venous">
-                      {suggestions.suggestions.femVenous || 'Not specified'}
+                      {suggestions?.suggestions?.femVenous || 'Not specified'}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Fem Arterial:</span>
                     <span className="font-medium" data-testid="text-suggested-fem-arterial">
-                      {suggestions.suggestions.femArterial || 'Not specified'}
+                      {suggestions?.suggestions?.femArterial || 'Not specified'}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Cardioplegia:</span>
                     <span className="font-medium" data-testid="text-suggested-cardioplegia">
-                      {getDisplayValue(suggestions.suggestions.cardioplegiaType)}
+                      {getDisplayValue(suggestions?.suggestions?.cardioplegiaType)}
                     </span>
                   </div>
-                  {suggestions.suggestions.notes && (
+                  {suggestions?.suggestions?.notes && (
                     <div className="flex flex-col space-y-1">
                       <span>Common Notes:</span>
                       <span className="text-sm text-muted-foreground italic" data-testid="text-suggested-notes">
-                        {suggestions.suggestions.notes}
+                        {suggestions?.suggestions?.notes}
                       </span>
                     </div>
                   )}
