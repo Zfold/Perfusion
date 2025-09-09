@@ -41,6 +41,13 @@ const SURGEONS = [
   { value: "dr-martinez", label: "Dr. Martinez" },
   { value: "dr-patel", label: "Dr. Patel" },
   { value: "dr-williams", label: "Dr. Williams" },
+  { value: "dr-davies", label: "Dr. Davies" },
+  { value: "dr-still", label: "Dr. Still" },
+  { value: "dr-lewis", label: "Dr. Lewis" },
+  { value: "dr-vardis", label: "Dr. Vardis" },
+  { value: "dr-eudaily", label: "Dr. Eudaily" },
+  { value: "dr-venkat", label: "Dr. Venkat" },
+  { value: "dr-orozco", label: "Dr. Orozco" },
 ];
 
 const ARTERIAL_CANNULAS = [
