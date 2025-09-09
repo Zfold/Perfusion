@@ -123,7 +123,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get most common value for each field
       const getMostCommon = (counts: Record<string, number>) => {
-        return Object.entries(counts).reduce((a, b) => counts[a[0]] > counts[b[0]] ? a : b)[0];
+        const entries = Object.entries(counts);
+        if (entries.length === 0) return "";
+        return entries.reduce((a, b) => counts[a[0]] > counts[b[0]] ? a : b)[0];
       };
 
       const suggestions = {

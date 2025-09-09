@@ -14,6 +14,7 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
 
   const { data: suggestions, isLoading } = useQuery({
     queryKey: ['/api/suggestions', caseType, surgeon],
+    queryFn: () => fetch(`/api/suggestions?caseType=${encodeURIComponent(caseType)}&surgeon=${encodeURIComponent(surgeon)}`).then(res => res.json()),
     enabled: !!(caseType && surgeon),
   }) as { data: any, isLoading: boolean };
 
