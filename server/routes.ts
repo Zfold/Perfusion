@@ -95,7 +95,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Calculate most common values for each field
       const fieldCounts = {
         redo: {} as Record<string, number>,
-        patientSize: {} as Record<string, number>,
+        weight: {} as Record<string, number>,
+        height: {} as Record<string, number>,
+        bsa: {} as Record<string, number>,
         arterialCannula: {} as Record<string, number>,
         venousCannula: {} as Record<string, number>,
         cardioplegiaType: {} as Record<string, number>,
@@ -103,7 +105,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       similarCases.forEach(surgicalCase => {
         fieldCounts.redo[surgicalCase.redo] = (fieldCounts.redo[surgicalCase.redo] || 0) + 1;
-        fieldCounts.patientSize[surgicalCase.patientSize] = (fieldCounts.patientSize[surgicalCase.patientSize] || 0) + 1;
+        fieldCounts.weight[surgicalCase.weight] = (fieldCounts.weight[surgicalCase.weight] || 0) + 1;
+        fieldCounts.height[surgicalCase.height] = (fieldCounts.height[surgicalCase.height] || 0) + 1;
+        fieldCounts.bsa[surgicalCase.bsa] = (fieldCounts.bsa[surgicalCase.bsa] || 0) + 1;
         fieldCounts.arterialCannula[surgicalCase.arterialCannula] = (fieldCounts.arterialCannula[surgicalCase.arterialCannula] || 0) + 1;
         fieldCounts.venousCannula[surgicalCase.venousCannula] = (fieldCounts.venousCannula[surgicalCase.venousCannula] || 0) + 1;
         fieldCounts.cardioplegiaType[surgicalCase.cardioplegiaType] = (fieldCounts.cardioplegiaType[surgicalCase.cardioplegiaType] || 0) + 1;
@@ -116,7 +120,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const suggestions = {
         redo: getMostCommon(fieldCounts.redo),
-        patientSize: getMostCommon(fieldCounts.patientSize),
+        weight: getMostCommon(fieldCounts.weight),
+        height: getMostCommon(fieldCounts.height),
+        bsa: getMostCommon(fieldCounts.bsa),
         arterialCannula: getMostCommon(fieldCounts.arterialCannula),
         venousCannula: getMostCommon(fieldCounts.venousCannula),
         cardioplegiaType: getMostCommon(fieldCounts.cardioplegiaType),
@@ -133,7 +139,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const alternatives = {
         redo: getAlternatives(fieldCounts.redo, suggestions.redo),
-        patientSize: getAlternatives(fieldCounts.patientSize, suggestions.patientSize),
+        weight: getAlternatives(fieldCounts.weight, suggestions.weight),
+        height: getAlternatives(fieldCounts.height, suggestions.height),
+        bsa: getAlternatives(fieldCounts.bsa, suggestions.bsa),
         arterialCannula: getAlternatives(fieldCounts.arterialCannula, suggestions.arterialCannula),
         venousCannula: getAlternatives(fieldCounts.venousCannula, suggestions.venousCannula),
         cardioplegiaType: getAlternatives(fieldCounts.cardioplegiaType, suggestions.cardioplegiaType),

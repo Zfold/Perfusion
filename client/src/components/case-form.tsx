@@ -1,4 +1,5 @@
 import { useForm } from "react-hook-form";
+import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { insertSurgicalCaseSchema, type InsertSurgicalCase } from "@shared/schema";
@@ -9,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Input } from "@/components/ui/input";
 import { Save, RotateCcw } from "lucide-react";
 
 interface CaseFormProps {
@@ -32,14 +34,6 @@ const CASE_TYPES = [
   { value: "heart-tx", label: "Heart TX" },
 ];
 
-const PATIENT_SIZES = [
-  { value: "adult-large", label: "Adult Large (>80kg)" },
-  { value: "adult-medium", label: "Adult Medium (60-80kg)" },
-  { value: "adult-small", label: "Adult Small (40-60kg)" },
-  { value: "pediatric-large", label: "Pediatric Large (20-40kg)" },
-  { value: "pediatric-small", label: "Pediatric Small (<20kg)" },
-  { value: "neonate", label: "Neonate (<5kg)" },
-];
 
 const SURGEONS = [
   { value: "dr-anderson", label: "Dr. Anderson" },
@@ -84,13 +78,40 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
     defaultValues: {
       caseType: "",
       redo: "",
-      patientSize: "",
+      weight: "",
+      height: "",
+      bsa: "",
       surgeon: "",
       arterialCannula: "",
       venousCannula: "",
       cardioplegiaType: "",
     },
   });
+
+  // Calculate BSA when weight or height changes
+  const calculateBSA = (weightKg: number, heightCm: number): number => {
+    if (!weightKg || !heightCm || weightKg <= 0 || heightCm <= 0) return 0;
+    // BSA = 0.0003207 × H^0.3 × (1000W)^(0.7285 - 0.0188 × log10(W))
+    const H = heightCm;
+    const W = weightKg;
+    const bsa = 0.0003207 * Math.pow(H, 0.3) * Math.pow(1000 * W, 0.7285 - 0.0188 * Math.log10(W));
+    return Math.round(bsa * 100) / 100; // Round to 2 decimal places
+  };
+
+  // Watch weight and height to calculate BSA automatically
+  const weight = form.watch("weight");
+  const height = form.watch("height");
+  
+  useEffect(() => {
+    const weightNum = parseFloat(weight);
+    const heightNum = parseFloat(height);
+    if (!isNaN(weightNum) && !isNaN(heightNum) && weightNum > 0 && heightNum > 0) {
+      const bsa = calculateBSA(weightNum, heightNum);
+      form.setValue("bsa", bsa.toString());
+    } else if (weight === "" || height === "") {
+      form.setValue("bsa", "");
+    }
+  }, [weight, height, form]);
 
   const createCaseMutation = useMutation({
     mutationFn: async (data: InsertSurgicalCase) => {
@@ -128,7 +149,9 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
 
   const applySuggestions = (suggestions: any) => {
     if (suggestions.redo) form.setValue("redo", suggestions.redo);
-    if (suggestions.patientSize) form.setValue("patientSize", suggestions.patientSize);
+    if (suggestions.weight) form.setValue("weight", suggestions.weight);
+    if (suggestions.height) form.setValue("height", suggestions.height);
+    if (suggestions.bsa) form.setValue("bsa", suggestions.bsa);
     if (suggestions.arterialCannula) form.setValue("arterialCannula", suggestions.arterialCannula);
     if (suggestions.venousCannula) form.setValue("venousCannula", suggestions.venousCannula);
     if (suggestions.cardioplegiaType) form.setValue("cardioplegiaType", suggestions.cardioplegiaType);
@@ -224,32 +247,75 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="patientSize"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-foreground">
-                    Patient Size <span className="text-destructive">*</span>
-                  </FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <FormField
+                control={form.control}
+                name="weight"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      Weight (kg) <span className="text-destructive">*</span>
+                    </FormLabel>
                     <FormControl>
-                      <SelectTrigger data-testid="select-patient-size">
-                        <SelectValue placeholder="Select patient size..." />
-                      </SelectTrigger>
+                      <Input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        placeholder="70.0"
+                        {...field}
+                        data-testid="input-weight"
+                      />
                     </FormControl>
-                    <SelectContent>
-                      {PATIENT_SIZES.map((size) => (
-                        <SelectItem key={size.value} value={size.value}>
-                          {size.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="height"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      Height (cm) <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="1"
+                        min="0"
+                        placeholder="170"
+                        {...field}
+                        data-testid="input-height"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="bsa"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      BSA (m²) <span className="text-muted-foreground">(calculated)</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        readOnly
+                        placeholder="0.00"
+                        className="bg-muted"
+                        data-testid="input-bsa"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <FormField
               control={form.control}

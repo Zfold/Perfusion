@@ -140,9 +140,21 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Patient Size:</span>
-                    <span className="font-medium" data-testid="text-suggested-patient-size">
-                      {getDisplayValue(suggestions.suggestions.patientSize)}
+                    <span>Weight:</span>
+                    <span className="font-medium" data-testid="text-suggested-weight">
+                      {suggestions.suggestions.weight} kg
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Height:</span>
+                    <span className="font-medium" data-testid="text-suggested-height">
+                      {suggestions.suggestions.height} cm
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>BSA:</span>
+                    <span className="font-medium" data-testid="text-suggested-bsa">
+                      {suggestions.suggestions.bsa} m²
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -254,7 +266,7 @@ export default function SuggestionsPanel({ caseType, surgeon }: SuggestionsPanel
                     </span>
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {getDisplayValue(case_.surgeon)} • {getDisplayValue(case_.patientSize)}
+                    {getDisplayValue(case_.surgeon)} • {case_.weight}kg, {case_.height}cm (BSA: {case_.bsa}m²)
                   </div>
                 </div>
               ))}

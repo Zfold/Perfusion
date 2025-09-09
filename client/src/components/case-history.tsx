@@ -181,7 +181,9 @@ export default function CaseHistory() {
                 <TableHead className="text-foreground">Case Type</TableHead>
                 <TableHead className="text-foreground">REDO</TableHead>
                 <TableHead className="text-foreground">Surgeon</TableHead>
-                <TableHead className="text-foreground">Patient Size</TableHead>
+                <TableHead className="text-foreground">Weight (kg)</TableHead>
+                <TableHead className="text-foreground">Height (cm)</TableHead>
+                <TableHead className="text-foreground">BSA (m²)</TableHead>
                 <TableHead className="text-foreground">Arterial Cannula</TableHead>
                 <TableHead className="text-foreground">Venous Cannula</TableHead>
                 <TableHead className="text-foreground">Cardioplegia</TableHead>
@@ -205,7 +207,13 @@ export default function CaseHistory() {
                       {getDisplayValue(case_.surgeon)}
                     </TableCell>
                     <TableCell className="text-foreground">
-                      {getDisplayValue(case_.patientSize)}
+                      {case_.weight}
+                    </TableCell>
+                    <TableCell className="text-foreground">
+                      {case_.height}
+                    </TableCell>
+                    <TableCell className="text-foreground">
+                      {case_.bsa}
                     </TableCell>
                     <TableCell className="text-foreground">
                       {getDisplayValue(case_.arterialCannula)}
@@ -270,7 +278,7 @@ export default function CaseHistory() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={11} className="text-center py-8 text-muted-foreground">
                     {searchTerm || filterCaseType ? "No cases match your search criteria." : "No cases found. Create your first case to get started."}
                   </TableCell>
                 </TableRow>
