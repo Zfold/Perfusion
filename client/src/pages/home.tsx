@@ -1,4 +1,5 @@
 import { useState } from "react";
+import * as React from "react";
 import Header from "@/components/header";
 import CaseForm from "@/components/case-form";
 import SuggestionsPanel from "@/components/suggestions-panel";
@@ -8,6 +9,17 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<'new-case' | 'history'>('new-case');
   const [selectedCaseType, setSelectedCaseType] = useState('');
   const [selectedSurgeon, setSelectedSurgeon] = useState('');
+
+  // Expose tab switching function globally for edit functionality
+  React.useEffect(() => {
+    (window as any).switchToNewCaseTab = () => {
+      setActiveTab('new-case');
+    };
+    
+    return () => {
+      delete (window as any).switchToNewCaseTab;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">

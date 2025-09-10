@@ -54,6 +54,38 @@ export default function CaseHistory() {
     deleteCaseMutation.mutate(id);
   };
 
+  const handleEditCase = (caseData: any) => {
+    // Copy case data to the form by using the global applySuggestionsToForm function
+    if ((window as any).applySuggestionsToForm) {
+      // Switch to new case tab first
+      if ((window as any).switchToNewCaseTab) {
+        (window as any).switchToNewCaseTab();
+      }
+      
+      // Apply the case data to the form
+      (window as any).applySuggestionsToForm({
+        caseType: caseData.caseType,
+        redo: caseData.redo,
+        weight: caseData.weight,
+        height: caseData.height,
+        bsa: caseData.bsa,
+        surgeon: caseData.surgeon,
+        arterialCannula: caseData.arterialCannula,
+        svcEntry: caseData.svcEntry,
+        ivcEntry: caseData.ivcEntry,
+        femVenous: caseData.femVenous,
+        femArterial: caseData.femArterial,
+        cardioplegiaType: caseData.cardioplegiaType,
+        notes: caseData.notes
+      });
+      
+      toast({
+        title: "Case Loaded for Editing",
+        description: "Case data has been loaded into the form. Make your changes and save.",
+      });
+    }
+  };
+
   const handleDuplicateCase = (case_: any) => {
     // Apply the case data to the form (this would require lifting state up or using a different approach)
     toast({
@@ -260,10 +292,11 @@ export default function CaseHistory() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          onClick={() => handleEditCase(case_)}
                           title="Edit Case"
                           data-testid={`button-edit-${case_.id}`}
                         >
-                          <Edit className="h-4 w-4 text-muted-foreground" />
+                          <Edit className="h-4 w-4 text-primary" />
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
