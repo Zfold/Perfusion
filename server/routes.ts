@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertSurgicalCaseSchema } from "@shared/schema";
 import { z } from "zod";
+import OpenAI from "openai";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new surgical case
@@ -218,6 +219,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Case deleted successfully" });
     } catch (error) {
       res.status(500).json({ message: "Failed to delete case" });
+    }
+  });
+
+  // Initialize OpenAI client
+  const openai = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+  });
+
+  const ASSISTANT_ID = "asst_AjEh16GVzbDBH6KVtbqiXnQl";
+
+  // Create a new chat thread
+  app.post("/api/chat/thread", async (req, res) => {
+    try {
+      const thread = await openai.beta.threads.create();
+      res.json({ threadId: thread.id });
+    } catch (error) {
+      console.error("Error creating thread:", error);
+      res.status(500).json({ message: "Failed to create chat thread" });
+    }
+  });
+
+  // Send a message to the assistant
+  app.post("/api/chat/message", async (req, res) => {
+    try {
+      const { threadId, message } = req.body;
+
+      if (!threadId || !message) {
+        return res.status(400).json({ message: "Thread ID and message are required" });
+      }
+
+      // Add the user's message to the thread
+      await openai.beta.threads.messages.create(threadId, {
+        role: "user",
+        content: message,
+      });
+
+      // Run the assistant
+      const run = await openai.beta.threads.runs.create(threadId, {
+        assistant_id: ASSISTANT_ID,
+      });
+
+      // Poll for completion
+      let runStatus = await openai.beta.threads.runs.retrieve(threadId, run.id);
+      
+      while (runStatus.status === "running" || runStatus.status === "queued") {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        runStatus = await openai.beta.threads.runs.retrieve(threadId, run.id);
+      }
+
+      if (runStatus.status === "completed") {
+        // Get the assistant's messages
+        const messages = await openai.beta.threads.messages.list(threadId);
+        const assistantMessage = messages.data.find(
+          (msg) => msg.role === "assistant" && msg.run_id === run.id
+        );
+
+        if (assistantMessage && assistantMessage.content[0].type === "text") {
+          res.json({
+            message: assistantMessage.content[0].text.value,
+            threadId: threadId,
+          });
+        } else {
+          res.status(500).json({ message: "No response from assistant" });
+        }
+      } else {
+        res.status(500).json({ message: "Assistant run failed", status: runStatus.status });
+      }
+    } catch (error) {
+      console.error("Error sending message:", error);
+      res.status(500).json({ message: "Failed to send message" });
     }
   });
 
