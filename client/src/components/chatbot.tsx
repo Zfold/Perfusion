@@ -12,7 +12,7 @@ interface ChatMessage {
 }
 
 export default function Chatbot() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true); // Start open since it's embedded in the form
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
@@ -33,31 +33,6 @@ export default function Chatbot() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
-
-  const createThread = async () => {
-    try {
-      const response = await fetch("/api/chat/thread", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error("Failed to create chat thread");
-      }
-      
-      const data = await response.json();
-      setThreadId(data.threadId);
-    } catch (error) {
-      console.error("Error creating thread:", error);
-      toast({
-        title: "Error",
-        description: "Failed to start chat session. Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
 
   const sendMessage = async () => {
     if (!inputMessage.trim()) return;
@@ -151,21 +126,9 @@ export default function Chatbot() {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
-  if (!isOpen) {
-    return (
-      <Button
-        onClick={() => setIsOpen(true)}
-        className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary/90 z-50"
-        data-testid="button-open-chat"
-      >
-        <MessageCircle className="h-6 w-6" />
-      </Button>
-    );
-  }
-
   return (
-    <div className="fixed bottom-4 right-4 w-96 h-[600px] z-50">
-      <Card className="h-full flex flex-col shadow-2xl">
+    <div className="w-full">
+      <Card className={`flex flex-col shadow-lg ${isOpen ? 'h-[500px]' : 'h-auto'}`}>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 bg-primary text-primary-foreground">
           <CardTitle className="text-lg font-semibold">
             <div className="flex items-center space-x-2">
@@ -177,92 +140,94 @@ export default function Chatbot() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setIsOpen(false)}
+              onClick={() => setIsOpen(!isOpen)}
               className="h-8 w-8 p-0 text-primary-foreground hover:bg-primary-foreground/20"
-              data-testid="button-close-chat"
+              data-testid="button-toggle-chat"
             >
-              <X className="h-4 w-4" />
+              {isOpen ? <Minimize2 className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />}
             </Button>
           </div>
         </CardHeader>
 
-        <CardContent className="flex-1 flex flex-col p-0">
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {messages.map((message, index) => (
-              <div
-                key={index}
-                className={`flex ${
-                  message.role === "user" ? "justify-end" : "justify-start"
-                }`}
-                data-testid={`message-${message.role}-${index}`}
-              >
+        {isOpen && (
+          <CardContent className="flex-1 flex flex-col p-0">
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {messages.map((message, index) => (
                 <div
-                  className={`max-w-[80%] rounded-lg p-3 ${
-                    message.role === "user"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
+                  key={index}
+                  className={`flex ${
+                    message.role === "user" ? "justify-end" : "justify-start"
                   }`}
+                  data-testid={`message-${message.role}-${index}`}
                 >
-                  <div className="flex items-start space-x-2">
-                    <div className="flex-shrink-0">
-                      {message.role === "user" ? (
-                        <User className="h-4 w-4 mt-0.5" />
-                      ) : (
-                        <Bot className="h-4 w-4 mt-0.5" />
-                      )}
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                      <span className="text-xs opacity-70 mt-1 block">
-                        {formatTime(message.timestamp)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-            
-            {isLoading && (
-              <div className="flex justify-start">
-                <div className="bg-muted text-muted-foreground rounded-lg p-3 max-w-[80%]">
-                  <div className="flex items-center space-x-2">
-                    <Bot className="h-4 w-4" />
-                    <div className="flex space-x-1">
-                      <div className="w-2 h-2 bg-current rounded-full animate-pulse"></div>
-                      <div className="w-2 h-2 bg-current rounded-full animate-pulse delay-75"></div>
-                      <div className="w-2 h-2 bg-current rounded-full animate-pulse delay-150"></div>
+                  <div
+                    className={`max-w-[80%] rounded-lg p-3 ${
+                      message.role === "user"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    <div className="flex items-start space-x-2">
+                      <div className="flex-shrink-0">
+                        {message.role === "user" ? (
+                          <User className="h-4 w-4 mt-0.5" />
+                        ) : (
+                          <Bot className="h-4 w-4 mt-0.5" />
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                        <span className="text-xs opacity-70 mt-1 block">
+                          {formatTime(message.timestamp)}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Input */}
-          <div className="p-4 border-t border-border">
-            <div className="flex space-x-2">
-              <Input
-                value={inputMessage}
-                onChange={(e) => setInputMessage(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder="Ask about surgical procedures, cases..."
-                disabled={isLoading}
-                className="flex-1"
-                data-testid="input-chat-message"
-              />
-              <Button
-                onClick={sendMessage}
-                disabled={isLoading || !inputMessage.trim()}
-                size="sm"
-                data-testid="button-send-message"
-              >
-                <Send className="h-4 w-4" />
-              </Button>
+              ))}
+              
+              {isLoading && (
+                <div className="flex justify-start">
+                  <div className="bg-muted text-muted-foreground rounded-lg p-3 max-w-[80%]">
+                    <div className="flex items-center space-x-2">
+                      <Bot className="h-4 w-4" />
+                      <div className="flex space-x-1">
+                        <div className="w-2 h-2 bg-current rounded-full animate-pulse"></div>
+                        <div className="w-2 h-2 bg-current rounded-full animate-pulse delay-75"></div>
+                        <div className="w-2 h-2 bg-current rounded-full animate-pulse delay-150"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              <div ref={messagesEndRef} />
             </div>
-          </div>
-        </CardContent>
+
+            {/* Input */}
+            <div className="p-4 border-t border-border">
+              <div className="flex space-x-2">
+                <Input
+                  value={inputMessage}
+                  onChange={(e) => setInputMessage(e.target.value)}
+                  onKeyPress={handleKeyPress}
+                  placeholder="Ask about surgical procedures, cases..."
+                  disabled={isLoading}
+                  className="flex-1"
+                  data-testid="input-chat-message"
+                />
+                <Button
+                  onClick={sendMessage}
+                  disabled={isLoading || !inputMessage.trim()}
+                  size="sm"
+                  data-testid="button-send-message"
+                >
+                  <Send className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        )}
       </Card>
     </div>
   );

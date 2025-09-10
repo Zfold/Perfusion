@@ -4,7 +4,6 @@ import Header from "@/components/header";
 import CaseForm from "@/components/case-form";
 import SuggestionsPanel from "@/components/suggestions-panel";
 import CaseHistory from "@/components/case-history";
-import Chatbot from "@/components/chatbot";
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<'new-case' | 'history'>('new-case');
@@ -47,9 +46,6 @@ export default function Home() {
           <CaseHistory />
         )}
       </main>
-      
-      {/* Floating Chatbot */}
-      <Chatbot />
     </div>
   );
 }

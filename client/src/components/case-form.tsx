@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Save, RotateCcw } from "lucide-react";
+import Chatbot from "@/components/chatbot";
 
 interface CaseFormProps {
   onCaseTypeChange: (caseType: string) => void;
@@ -476,6 +477,11 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                 </FormItem>
               )}
             />
+
+            {/* Surgical Assistant Chatbot */}
+            <div className="pt-6">
+              <Chatbot />
+            </div>
 
             <div className="flex items-center justify-between pt-6 border-t border-border">
               <Button
