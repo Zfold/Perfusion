@@ -260,12 +260,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         assistant_id: ASSISTANT_ID,
       });
 
-      // Poll for completion
+      // Poll for completion with timeout
       let runStatus = await openai.beta.threads.runs.retrieve(threadId, run.id);
+      let pollCount = 0;
+      const maxPolls = 60; // 60 seconds timeout
       
-      while (runStatus.status === "running" || runStatus.status === "queued") {
+      while ((runStatus.status === "running" || runStatus.status === "queued") && pollCount < maxPolls) {
         await new Promise(resolve => setTimeout(resolve, 1000));
         runStatus = await openai.beta.threads.runs.retrieve(threadId, run.id);
+        pollCount++;
+      }
+
+      if (pollCount >= maxPolls) {
+        return res.status(504).json({ message: "Assistant response timed out" });
       }
 
       if (runStatus.status === "completed") {

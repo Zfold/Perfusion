@@ -62,9 +62,12 @@ export default function Chatbot() {
   const sendMessage = async () => {
     if (!inputMessage.trim()) return;
 
+    // Capture the message text before clearing the input
+    const messageText = inputMessage.trim();
+    
     const userMessage: ChatMessage = {
       role: "user",
-      content: inputMessage,
+      content: messageText,
       timestamp: new Date(),
     };
 
@@ -100,7 +103,7 @@ export default function Chatbot() {
         },
         body: JSON.stringify({
           threadId: currentThreadId,
-          message: inputMessage,
+          message: messageText,
         }),
       });
 
