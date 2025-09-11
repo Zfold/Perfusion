@@ -244,8 +244,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chat/message", async (req, res) => {
     try {
       const { threadId, message } = req.body;
+      console.log("Chat message request:", { threadId, message, hasThreadId: !!threadId });
 
       if (!threadId || !message) {
+        console.log("Missing threadId or message:", { threadId, message });
         return res.status(400).json({ message: "Thread ID and message are required" });
       }
 
@@ -256,12 +258,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Run the assistant
+      console.log("Creating run for threadId:", threadId, "assistant:", ASSISTANT_ID);
       const run = await openai.beta.threads.runs.create(threadId, {
         assistant_id: ASSISTANT_ID,
       });
+      console.log("Run created:", run.id);
 
       // Poll for completion with timeout
-      let runStatus = await openai.beta.threads.runs.retrieve(threadId, run.id);
+      console.log("Retrieving run status for threadId:", threadId, "runId:", run.id);
+      // Validate IDs before calling OpenAI
+      console.log("Validating IDs - threadId:", threadId, "runId:", run.id);
+      if (!threadId?.startsWith('thread_') || !run.id?.startsWith('run_')) {
+        throw new Error(`Invalid IDs: threadId=${threadId}, runId=${run.id}`);
+      }
+      
+      // Use object form to eliminate parameter order ambiguity
+      let runStatus = await openai.beta.threads.runs.retrieve({
+        thread_id: threadId,
+        run_id: run.id,
+      });
       let pollCount = 0;
       const maxPolls = 60; // 60 seconds timeout
       
