@@ -127,8 +127,8 @@ export default function Chatbot() {
   };
 
   return (
-    <div className="w-full">
-      <Card className={`flex flex-col shadow-lg ${isOpen ? 'h-[500px]' : 'h-auto'}`}>
+    <div className="w-full mt-6">
+      <Card className={`flex flex-col shadow-lg border border-border ${isOpen ? 'h-[500px]' : 'h-auto'}`}>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 bg-primary text-primary-foreground">
           <CardTitle className="text-lg font-semibold">
             <div className="flex items-center space-x-2">
@@ -152,7 +152,7 @@ export default function Chatbot() {
         {isOpen && (
           <CardContent className="flex-1 flex flex-col p-0">
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 max-h-[350px]">
               {messages.map((message, index) => (
                 <div
                   key={index}
@@ -162,7 +162,7 @@ export default function Chatbot() {
                   data-testid={`message-${message.role}-${index}`}
                 >
                   <div
-                    className={`max-w-[80%] rounded-lg p-3 ${
+                    className={`max-w-[85%] rounded-lg p-4 shadow-sm ${
                       message.role === "user"
                         ? "bg-primary text-primary-foreground"
                         : "bg-muted text-muted-foreground"
@@ -176,8 +176,8 @@ export default function Chatbot() {
                           <Bot className="h-4 w-4 mt-0.5" />
                         )}
                       </div>
-                      <div className="flex-1">
-                        <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm whitespace-pre-wrap leading-relaxed break-words">{message.content}</div>
                         <span className="text-xs opacity-70 mt-1 block">
                           {formatTime(message.timestamp)}
                         </span>

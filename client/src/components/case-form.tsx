@@ -479,7 +479,7 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
             />
 
             {/* Surgical Assistant Chatbot */}
-            <div className="pt-6">
+            <div className="py-8 border-t border-border">
               <Chatbot />
             </div>
 
