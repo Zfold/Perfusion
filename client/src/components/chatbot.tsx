@@ -22,7 +22,6 @@ export default function Chatbot() {
   ]);
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [threadId, setThreadId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -51,33 +50,13 @@ export default function Chatbot() {
     setIsLoading(true);
 
     try {
-      // Create thread if it doesn't exist
-      let currentThreadId = threadId;
-      if (!currentThreadId) {
-        const threadResponse = await fetch("/api/chat/thread", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        });
-        
-        if (!threadResponse.ok) {
-          throw new Error("Failed to create chat thread");
-        }
-        
-        const threadData = await threadResponse.json();
-        currentThreadId = threadData.threadId;
-        setThreadId(currentThreadId);
-      }
-
-      // Send message
+      // Send message directly to chat completion endpoint
       const response = await fetch("/api/chat/message", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          threadId: currentThreadId,
           message: messageText,
         }),
       });
@@ -89,7 +68,7 @@ export default function Chatbot() {
       const data = await response.json();
       
       const assistantMessage: ChatMessage = {
-        role: "assistant",
+        role: "assistant", 
         content: data.message,
         timestamp: new Date(),
       };
