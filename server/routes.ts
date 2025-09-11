@@ -227,49 +227,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
     apiKey: process.env.OPENAI_API_KEY,
   });
 
-  // Simple chat completion endpoint
+  const ASSISTANT_ID = "asst_AjEh16GVzbDBH6KVtbqiXnQl";
+
+  // Create a new chat thread
+  app.post("/api/chat/thread", async (req, res) => {
+    try {
+      const thread = await openai.beta.threads.create();
+      res.json({ threadId: thread.id });
+    } catch (error) {
+      console.error("Error creating thread:", error);
+      res.status(500).json({ message: "Failed to create chat thread" });
+    }
+  });
+
+  // Send a message to your specific assistant with vector store
   app.post("/api/chat/message", async (req, res) => {
     try {
-      const { message } = req.body;
+      const { threadId, message } = req.body;
 
-      if (!message) {
-        return res.status(400).json({ message: "Message is required" });
+      if (!threadId || !message) {
+        return res.status(400).json({ message: "Thread ID and message are required" });
       }
 
-      // Create a simple chat completion focused on surgical case information
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content: `You are a surgical case management assistant. You help with questions about surgical procedures, equipment, and case documentation. Focus on providing accurate information about surgical equipment, procedures, and best practices. If you don't have specific information, say so clearly.
-
-Key areas you can help with:
-- Surgical equipment and supplies (like Angiovac, cannulas, etc.)
-- Procedure documentation
-- BSA calculations  
-- Case management best practices
-
-Keep responses concise and practical.`
-          },
-          {
-            role: "user", 
-            content: message
-          }
-        ],
-        max_tokens: 500,
-        temperature: 0.1,
+      // Add the user's message to the thread
+      console.log("Adding message to thread:", threadId);
+      await openai.beta.threads.messages.create(threadId, {
+        role: "user",
+        content: message,
       });
 
-      const responseMessage = completion.choices[0]?.message?.content;
-      if (responseMessage) {
-        res.json({ message: responseMessage });
+      // Run your specific assistant with vector store
+      console.log("Creating run for assistant:", ASSISTANT_ID);
+      const run = await openai.beta.threads.runs.create(threadId, {
+        assistant_id: ASSISTANT_ID,
+      });
+      console.log("Run created with ID:", run.id);
+
+      // Poll for completion using runs.list to avoid SDK bug
+      console.log("Starting to poll run status - threadId:", threadId, "runId:", run.id);
+      
+      // Use runs.list to avoid SDK bug in runs.retrieve
+      let runStatus = run;
+      let pollCount = 0;
+      const maxPolls = 30; // 30 seconds timeout
+      
+      while (["running", "queued", "in_progress"].includes(runStatus.status) && pollCount < maxPolls) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        const runsPage = await openai.beta.threads.runs.list(threadId, { order: 'desc', limit: 20 });
+        const currentRun = runsPage.data.find(r => r.id === run.id);
+        if (currentRun) {
+          runStatus = currentRun;
+          console.log(`Poll ${pollCount + 1}: Run status is ${runStatus.status}`);
+        }
+        pollCount++;
+      }
+
+      if (pollCount >= maxPolls) {
+        return res.status(504).json({ message: "Assistant response timed out" });
+      }
+
+      if (runStatus.status === "completed") {
+        // Get the assistant's messages from your vector store
+        console.log("Retrieving messages from thread:", threadId);
+        const messages = await openai.beta.threads.messages.list(threadId);
+        const assistantMessage = messages.data.find(
+          (msg) => msg.role === "assistant" && msg.run_id === run.id
+        );
+
+        if (assistantMessage && assistantMessage.content[0].type === "text") {
+          res.json({
+            message: assistantMessage.content[0].text.value,
+            threadId: threadId,
+          });
+        } else {
+          res.status(500).json({ message: "No response from assistant" });
+        }
       } else {
-        res.status(500).json({ message: "No response generated" });
+        res.status(500).json({ message: "Assistant run failed", status: runStatus.status });
       }
     } catch (error) {
-      console.error("Error in chat completion:", error);
-      res.status(500).json({ message: "Failed to get response" });
+      console.error("Error sending message:", error);
+      res.status(500).json({ message: "Failed to send message" });
     }
   });
 

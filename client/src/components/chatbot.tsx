@@ -20,6 +20,7 @@ export default function Chatbot() {
       timestamp: new Date(),
     },
   ]);
+  const [threadId, setThreadId] = useState<string | null>(null);
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -50,13 +51,33 @@ export default function Chatbot() {
     setIsLoading(true);
 
     try {
-      // Send message directly to chat completion endpoint
+      // Create thread if it doesn't exist
+      let currentThreadId = threadId;
+      if (!currentThreadId) {
+        const threadResponse = await fetch("/api/chat/thread", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        
+        if (!threadResponse.ok) {
+          throw new Error("Failed to create chat thread");
+        }
+        
+        const threadData = await threadResponse.json();
+        currentThreadId = threadData.threadId;
+        setThreadId(currentThreadId);
+      }
+
+      // Send message to your assistant with vector store
       const response = await fetch("/api/chat/message", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          threadId: currentThreadId,
           message: messageText,
         }),
       });
