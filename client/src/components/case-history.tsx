@@ -159,7 +159,8 @@ export default function CaseHistory() {
     
     const caseTypeCounts: Record<string, number> = {};
     cases.forEach((case_: any) => {
-      const displayName = getDisplayValue(case_.caseType);
+      const caseType = case_.caseType || '';
+      const displayName = caseType.trim() === '' ? 'Not Specified' : getDisplayValue(caseType);
       caseTypeCounts[displayName] = (caseTypeCounts[displayName] || 0) + 1;
     });
 
