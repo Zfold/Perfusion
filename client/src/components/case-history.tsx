@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Search, Copy, Edit, Trash2 } from "lucide-react";
+import { Search, Copy, Edit, Trash2, PieChart as PieChartIcon } from "lucide-react";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -151,6 +152,42 @@ export default function CaseHistory() {
     const matchesFilter = !filterCaseType || filterCaseType === "all" || case_.caseType === filterCaseType;
     return matchesSearch && matchesFilter;
   });
+
+  // Calculate case type distribution for pie chart
+  const getCaseTypeDistribution = () => {
+    if (!cases || cases.length === 0) return [];
+    
+    const caseTypeCounts: Record<string, number> = {};
+    cases.forEach((case_: any) => {
+      const displayName = getDisplayValue(case_.caseType);
+      caseTypeCounts[displayName] = (caseTypeCounts[displayName] || 0) + 1;
+    });
+
+    const total = cases.length;
+    return Object.entries(caseTypeCounts).map(([type, count]) => ({
+      name: type,
+      value: count,
+      percentage: ((count / total) * 100).toFixed(1)
+    }));
+  };
+
+  const chartData = getCaseTypeDistribution();
+  
+  // Colors for the pie chart
+  const COLORS = [
+    '#3b82f6', // blue
+    '#ef4444', // red
+    '#10b981', // emerald
+    '#f59e0b', // amber
+    '#8b5cf6', // violet
+    '#06b6d4', // cyan
+    '#84cc16', // lime
+    '#f97316', // orange
+    '#ec4899', // pink
+    '#6b7280', // gray
+    '#14b8a6', // teal
+    '#a855f7', // purple
+  ];
 
   if (isLoading) {
     return (
@@ -341,6 +378,55 @@ export default function CaseHistory() {
             </TableBody>
           </Table>
         </div>
+
+        {/* Case Type Distribution Chart */}
+        {cases && cases.length > 0 && chartData.length > 0 && (
+          <div className="p-6 border-t border-border">
+            <div className="mb-4">
+              <h3 className="text-lg font-semibold text-foreground flex items-center">
+                <PieChartIcon className="mr-2 h-5 w-5 text-primary" />
+                Case Type Distribution
+              </h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                Overview of all case types as percentage of total cases
+              </p>
+            </div>
+            
+            <div className="w-full h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={chartData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percentage }) => `${name}: ${percentage}%`}
+                    outerRadius={100}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {chartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    formatter={(value: any, name: any, props: any) => [
+                      `${value} cases (${props.payload.percentage}%)`,
+                      'Count'
+                    ]}
+                  />
+                  <Legend 
+                    verticalAlign="bottom" 
+                    height={36}
+                    formatter={(value: string, entry: any) => 
+                      `${value} (${entry.payload.percentage}%)`
+                    }
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
 
         {filteredCases && filteredCases.length > 0 && (
           <div className="p-6 border-t border-border">
