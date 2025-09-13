@@ -109,7 +109,7 @@
 }
 
 .suggestion-card {
-  background: linear-gradient(135deg, hsl(221.2, 83.2%, 53.3%) 0%, hsl(221.2, 83.2%, 45%) 100%);
+  background: linear-gradient(135deg, hsl(221.2, 83.2%, 35%) 0%, hsl(221.2, 83.2%, 25%) 100%);
 }
 
 .suggestion-accepted {

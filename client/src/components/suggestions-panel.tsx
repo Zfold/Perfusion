@@ -126,10 +126,10 @@ export default function SuggestionsPanel({ caseType, surgeon, onViewAllCases }: 
               )}
               <div className="suggestion-card text-white p-4 rounded-lg">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-medium">
+                  <span className="text-sm font-medium text-white">
                     Based on {suggestions?.count || 0} similar {caseType} case{(suggestions?.count || 0) !== 1 ? 's' : ''}
                   </span>
-                  <Button variant="ghost" size="sm" className="text-white/80 hover:text-white h-auto p-1">
+                  <Button variant="ghost" size="sm" className="text-white/90 hover:text-white h-auto p-1">
                     <ExternalLink className="h-4 w-4" />
                   </Button>
                 </div>
