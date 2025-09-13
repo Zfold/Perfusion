@@ -29,7 +29,7 @@ export default function CaseHistory() {
 
   const { data: cases, isLoading } = useQuery({
     queryKey: ['/api/cases'],
-  });
+  }) as { data: any[] | undefined, isLoading: boolean };
 
   const deleteCaseMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -151,7 +151,7 @@ export default function CaseHistory() {
       );
     const matchesFilter = !filterCaseType || filterCaseType === "all" || case_.caseType === filterCaseType;
     return matchesSearch && matchesFilter;
-  });
+  }) || [];
 
   // Calculate case type distribution for pie chart
   const getCaseTypeDistribution = () => {
@@ -390,6 +390,24 @@ export default function CaseHistory() {
               <p className="text-sm text-muted-foreground mt-1">
                 Overview of all case types as percentage of total cases
               </p>
+              <div className="mt-3 p-3 bg-muted/50 rounded-lg">
+                <p className="text-sm font-medium text-foreground">
+                  Total Cases: {cases?.length || 0}
+                </p>
+                <div className="mt-2 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 text-xs">
+                  {chartData.map((item, index) => (
+                    <div key={item.name} className="flex items-center space-x-2">
+                      <div 
+                        className="w-3 h-3 rounded-full" 
+                        style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                      />
+                      <span className="text-muted-foreground">
+                        {item.name}: {item.value} ({item.percentage}%)
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
             
             <div className="w-full h-80">
@@ -400,7 +418,7 @@ export default function CaseHistory() {
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, percentage }) => `${name}: ${percentage}%`}
+                    label={({ name, percentage }) => name && percentage ? `${name}: ${percentage}%` : ''}
                     outerRadius={100}
                     fill="#8884d8"
                     dataKey="value"
