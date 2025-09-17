@@ -1,16 +1,33 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, index, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Session storage table for Replit Auth
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// Users table for Replit Auth
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const surgicalCases = pgTable("surgical_cases", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   caseType: text("case_type").notNull(),
   redo: text("redo").notNull(),
   weight: text("weight").notNull(),
@@ -27,13 +44,17 @@ export const surgicalCases = pgTable("surgical_cases", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+// User schemas for Replit Auth
+export const upsertUserSchema = createInsertSchema(users).pick({
+  id: true,
+  email: true,
+  firstName: true,
+  lastName: true,
+  profileImageUrl: true,
 });
 
 export const insertSurgicalCaseSchema = createInsertSchema(surgicalCases)
-  .omit({ id: true, createdAt: true })
+  .omit({ id: true, createdAt: true, userId: true })
   .extend({
     svcEntry: z.string().optional(),
     ivcEntry: z.string().optional(),
@@ -42,7 +63,7 @@ export const insertSurgicalCaseSchema = createInsertSchema(surgicalCases)
     notes: z.string().optional(),
   });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
+export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertSurgicalCase = z.infer<typeof insertSurgicalCaseSchema>;
 export type SurgicalCase = typeof surgicalCases.$inferSelect;
