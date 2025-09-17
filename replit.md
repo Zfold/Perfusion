@@ -44,10 +44,10 @@ Preferred communication style: Simple, everyday language.
 - **DELETE /api/cases/:id**: Remove specific cases with user ownership validation
 - **POST /api/chat/thread**: Create new chat session with Anthropic Claude
 - **POST /api/chat/message**: Send messages to surgical AI assistant
-- **POST /api/files/upload-url**: Get presigned URLs for secure file uploads
-- **GET /api/files**: List user files with metadata
-- **DELETE /api/files/:fileName**: Delete user files with ownership validation
-- **GET /objects/:objectPath**: Serve files with authentication and ACL checks
+- **POST /api/files/upload**: Direct file upload to OpenAI vector stores with multipart form data
+- **GET /api/files**: List user files from OpenAI with ownership filtering
+- **DELETE /api/files/:fileId**: Delete user files from OpenAI using file ID
+- **GET /files/:fileId**: File information endpoint for frontend compatibility
 - **Error Handling**: Centralized error middleware with proper HTTP status codes
 
 ### AI Integration
@@ -55,11 +55,11 @@ Preferred communication style: Simple, everyday language.
 - **Medical Knowledge Base**: AI responses tailored for surgical equipment selection and best practices
 - **Conversation Management**: Simple session-based chat interface for medical consultations
 
-### Object Storage System
-- **Replit Object Storage**: Google Cloud Storage backend with secure file management
-- **Access Control Lists (ACL)**: Fine-grained permissions for file sharing and privacy
-- **Direct Upload**: Presigned URLs for efficient client-side file uploads
-- **Multi-User Support**: User-isolated file storage with cross-user read permissions
+### OpenAI File Management System
+- **OpenAI Assistants API**: Direct file uploads to OpenAI with vector store integration
+- **Per-User Vector Stores**: Each user has isolated vector store and assistant for secure document access
+- **Database Tracking**: User file ownership tracked in PostgreSQL with cross-reference to OpenAI file IDs
+- **AI Integration**: Files automatically available to user's personalized surgical assistant for document-based queries
 
 ### Frontend Component Architecture
 - **Layout Components**: Header with tab navigation, export functionality, and file management
@@ -99,7 +99,7 @@ Preferred communication style: Simple, everyday language.
 
 ### AI and Storage Libraries  
 - **@anthropic-ai/sdk**: Anthropic Claude AI integration for medical assistance
-- **@google-cloud/storage**: Google Cloud Storage client for object storage
+- **openai**: OpenAI SDK for Assistants API and vector store integration
 - **axios**: HTTP client for API requests and file uploads
 
 ### Utility Libraries
@@ -117,12 +117,12 @@ Preferred communication style: Simple, everyday language.
 - Improved AI responses for equipment selection and surgical best practices
 - Simple session-based chat interface for medical consultations
 
-### Object Storage Implementation
-- Complete Replit Object Storage setup with Google Cloud Storage backend
-- Secure file upload system with presigned URLs for direct client uploads
-- Access Control Lists (ACL) system for proper file permissions and sharing
-- Multi-user file management with user isolation and cross-user read permissions
-- File Manager UI component with upload, download, and delete functionality
+### OpenAI File Management Migration
+- Successfully migrated from object storage to OpenAI Assistants API with vector stores
+- Fixed critical security vulnerabilities ensuring proper per-user file isolation
+- Implemented real OpenAI thread persistence with conversation state management
+- Updated file management routes to use OpenAI file operations with user ownership validation
+- Migrated frontend FileManager component to use multipart uploads and OpenAI-based operations
 
 ### Enhanced User Interface
 - Added Files tab to main navigation for document management
@@ -131,7 +131,7 @@ Preferred communication style: Simple, everyday language.
 - Consistent UI styling with existing application design system
 
 ### Security Improvements
-- Proper authentication checks for all file operations
-- ACL-based access control for shared document access
-- User ownership validation for file deletion operations
-- Secure presigned URL system for direct storage uploads
+- Eliminated severe multi-user data exposure where users could access other users' documents
+- Each user now has isolated vector store and assistant with database persistence
+- Proper authentication checks for all file operations with cross-tenant protection
+- User ownership validation for file deletion operations using OpenAI file IDs
