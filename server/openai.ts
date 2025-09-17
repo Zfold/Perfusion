@@ -135,7 +135,7 @@ Always prioritize patient safety and follow established medical guidelines. If y
     const response = await openai.chat.completions.create({
       model: DEFAULT_MODEL_STR, // "gpt-5"
       messages: messages,
-      max_completion_tokens: 1500,
+      max_completion_tokens: 4000, // Increased for GPT-5 reasoning + response tokens
       // Note: GPT-5 only supports default temperature (1)
     });
 
@@ -209,7 +209,7 @@ Format your response as JSON with keys: "equipmentSuggestions", "riskAssessment"
           content: analysisPrompt 
         }
       ],
-      max_completion_tokens: 1000,
+      max_completion_tokens: 2000, // Increased for GPT-5 reasoning + response tokens
       // Note: GPT-5 only supports default temperature (1)
       response_format: { type: "json_object" },
     });
