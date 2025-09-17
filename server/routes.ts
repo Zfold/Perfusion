@@ -443,7 +443,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = [];
 
       // Get response from Anthropic surgical assistant with document access
+      console.log("🔵 [ROUTE] About to call getSurgicalAssistantResponse with userId:", userId);
       const assistantResponse = await getSurgicalAssistantResponse(conversationHistory, message, userId);
+      console.log("🟢 [ROUTE] Got response from getSurgicalAssistantResponse, length:", assistantResponse?.length || 0);
 
       res.json({
         message: assistantResponse,
