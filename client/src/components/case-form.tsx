@@ -70,10 +70,7 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
       bsa: "",
       surgeon: "",
       arterialCannula: "",
-      svcEntry: "",
-      ivcEntry: "",
-      femVenous: "",
-      femArterial: "",
+      venousCannulation: "",
       cardioplegiaType: "",
       notes: "",
     },
@@ -144,10 +141,7 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
     if (suggestions.height) form.setValue("height", suggestions.height);
     if (suggestions.bsa) form.setValue("bsa", suggestions.bsa);
     if (suggestions.arterialCannula) form.setValue("arterialCannula", suggestions.arterialCannula);
-    if (suggestions.svcEntry) form.setValue("svcEntry", suggestions.svcEntry);
-    if (suggestions.ivcEntry) form.setValue("ivcEntry", suggestions.ivcEntry);
-    if (suggestions.femVenous) form.setValue("femVenous", suggestions.femVenous);
-    if (suggestions.femArterial) form.setValue("femArterial", suggestions.femArterial);
+    if (suggestions.venousCannulation) form.setValue("venousCannulation", suggestions.venousCannulation);
     if (suggestions.cardioplegiaType) form.setValue("cardioplegiaType", suggestions.cardioplegiaType);
     if (suggestions.notes) form.setValue("notes", suggestions.notes);
   };
@@ -356,76 +350,30 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="svcEntry"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-foreground">SVC Entry</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="SVC cannula" 
-                        {...field} 
-                        data-testid="input-svc-entry"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="ivcEntry"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-foreground">IVC Entry</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="IVC cannula" 
-                        {...field} 
-                        data-testid="input-ivc-entry"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="femVenous"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-foreground">Fem Venous</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="Femoral venous cannula" 
-                        {...field} 
-                        data-testid="input-fem-venous"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="femArterial"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-foreground">Fem Arterial</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="Femoral arterial cannula" 
-                        {...field} 
-                        data-testid="input-fem-arterial"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="venousCannulation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-foreground">
+                    Venous Cannulation <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <FieldTypeCombobox
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Select or enter venous cannulation..."
+                      apiEndpoint="/api/venous-cannulations"
+                      fieldKey="venousCannulation"
+                      addPayloadKey="venousCannulation"
+                      emptyMessage="No venous cannulations found."
+                      data-testid="combobox-venous-cannulation"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}
