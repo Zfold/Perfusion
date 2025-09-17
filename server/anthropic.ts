@@ -92,11 +92,18 @@ Always prioritize patient safety and follow established medical guidelines. If y
   // Check if the user message references any specific documents and include their content
   let enhancedUserMessage = userMessage;
   
+  console.log("🔍 Debug: Checking document access for user:", userId);
+  console.log("📄 Available documents count:", availableDocuments.length);
+  console.log("📄 Available documents:", availableDocuments.map(d => d.name));
+  console.log("💬 User message:", userMessage);
+  
   if (userId && availableDocuments.length > 0) {
     // Look for document references in the user message
-    const documentReferences = availableDocuments.filter(doc => 
-      userMessage.toLowerCase().includes(doc.name.toLowerCase())
-    );
+    const documentReferences = availableDocuments.filter(doc => {
+      const matches = userMessage.toLowerCase().includes(doc.name.toLowerCase());
+      console.log(`🔎 Checking "${doc.name}" against message: ${matches}`);
+      return matches;
+    });
     
     // If documents are referenced, try to read their content
     for (const doc of documentReferences) {
