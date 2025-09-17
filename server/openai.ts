@@ -27,7 +27,7 @@ async function getUserVectorStore(userId: string): Promise<{ vectorStoreId: stri
     const beta = (openai as any).beta;
     
     // Create a vector store for this user's documents
-    const vectorStore = await beta.vectorStores.create({
+    const vectorStore = await openai.vectorStores.create({
       name: `Surgical Assistant Documents - User ${userId.substring(0, 8)}`,
     });
     console.log(`✅ Created user vector store: ${vectorStore.id} for user ${userId}`);
@@ -91,7 +91,7 @@ export async function uploadFileToAssistant(file: Buffer, filename: string, user
 
     // Add the file to the vector store using type assertion
     const beta = (openai as any).beta;
-    await beta.vectorStores.files.create(vectorStoreId!, {
+    await openai.vectorStores.files.create(vectorStoreId!, {
       file_id: openaiFile.id
     });
     console.log(`✅ Added file to vector store: ${filename}`);
@@ -164,16 +164,16 @@ export async function deleteAssistantFile(fileId: string, userId: string): Promi
     const beta = (openai as any).beta;
     
     // First, find the vector-store-file ID that corresponds to this file ID
-    const vectorStoreFiles = await beta.vectorStores.files.list(vectorStoreId!);
+    const vectorStoreFiles = await openai.vectorStores.files.list(vectorStoreId!);
     const vsFile = vectorStoreFiles.data.find((f: any) => f.file_id === fileId);
     
     if (vsFile) {
       // Remove from vector store using the vector-store-file ID
-      await beta.vectorStores.files.del(vectorStoreId!, vsFile.id);
+      await openai.vectorStores.files.del(vectorStoreId!, vsFile.id);
     }
     
     // Delete the file from OpenAI
-    await openai.files.del(fileId);
+    await openai.files.delete(fileId);
     
     // Remove from our database
     await storage.deleteUserFile(fileId, userId);
@@ -205,9 +205,19 @@ export async function getSurgicalAssistantResponse(
     // Use existing thread or create a new one
     let thread;
     if (threadId) {
-      // Reuse existing thread
+      // Reuse existing thread - create proper thread object
       thread = { id: threadId };
       console.log(`♻️ Reusing existing thread: ${threadId}`);
+      
+      // Validate thread exists by trying to retrieve it
+      try {
+        await openai.beta.threads.retrieve(threadId);
+        console.log(`✅ Confirmed existing thread: ${threadId}`);
+      } catch (error) {
+        console.log(`⚠️ Thread ${threadId} doesn't exist, creating new one`);
+        thread = await openai.beta.threads.create();
+        console.log(`🆕 Created replacement thread: ${thread.id}`);
+      }
     } else {
       // Create a new thread and seed with conversation history if provided
       thread = await openai.beta.threads.create();
@@ -225,36 +235,47 @@ export async function getSurgicalAssistantResponse(
       }
     }
     
+    // Ensure thread is valid and create stable thread ID reference
+    const resolvedThreadId = threadId ?? thread.id;
+    if (!resolvedThreadId) {
+      throw new Error('Failed to create or retrieve thread - no thread ID');
+    }
+    console.log(`🎯 Using stable thread ID: ${resolvedThreadId}`);
+    
     // Add the user message to the thread
-    await openai.beta.threads.messages.create(thread.id, {
+    await openai.beta.threads.messages.create(resolvedThreadId, {
       role: 'user',
       content: userMessage
     });
     
-    // Run the assistant on the thread
-    const run = await openai.beta.threads.runs.create(thread.id, {
+    // Add strict ID validation before any API calls
+    if (!resolvedThreadId?.startsWith('thread_')) {
+      throw new Error(`Invalid thread ID format: ${resolvedThreadId}`);
+    }
+    
+    // Run the assistant on the thread using createAndPoll (eliminates the buggy retrieve loop)
+    console.log(`🎯 Starting assistant run with thread: ${resolvedThreadId}`);
+    const run = await openai.beta.threads.runs.createAndPoll(resolvedThreadId, {
       assistant_id: assistantId!
     });
     
-    // Wait for the run to complete
-    let runStatus = await openai.beta.threads.runs.retrieve(thread.id, run.id);
-    
-    while (runStatus.status === 'queued' || runStatus.status === 'in_progress') {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      runStatus = await openai.beta.threads.runs.retrieve(thread.id, run.id);
+    // Validate the final run result
+    if (!run?.id?.startsWith('run_')) {
+      throw new Error(`Invalid run ID returned: ${run?.id}`);
     }
+    console.log(`✅ Assistant run completed: ${run.id} with status: ${run.status}`);
     
-    if (runStatus.status === 'failed') {
-      console.error('Assistant run failed:', runStatus.last_error);
-      return { response: 'I apologize, but I encountered an error processing your request. Please try again.', threadId: thread.id };
+    if (run.status === 'failed') {
+      console.error('Assistant run failed:', run.last_error);
+      return { response: 'I apologize, but I encountered an error processing your request. Please try again.', threadId: resolvedThreadId };
     }
     
     // Get the assistant's response
-    const messages = await openai.beta.threads.messages.list(thread.id, { order: 'desc', limit: 1 });
+    const messages = await openai.beta.threads.messages.list(resolvedThreadId, { order: 'desc', limit: 1 });
     const assistantMessage = messages.data.find(msg => msg.role === 'assistant');
     
     if (!assistantMessage || !assistantMessage.content || assistantMessage.content.length === 0) {
-      return { response: 'I apologize, but I was unable to generate a response.', threadId: thread.id };
+      return { response: 'I apologize, but I was unable to generate a response.', threadId: resolvedThreadId };
     }
     
     // Extract text content from the message
@@ -264,7 +285,7 @@ export async function getSurgicalAssistantResponse(
       .join('\n');
     
     console.log(`✅ Assistant response generated: ${textContent.length} characters`);
-    return { response: textContent, threadId: thread.id };
+    return { response: textContent, threadId: resolvedThreadId };
 
   } catch (error) {
     console.error('Error calling OpenAI Assistant API:', error);

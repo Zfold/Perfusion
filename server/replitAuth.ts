@@ -136,6 +136,39 @@ export async function setupAuth(app: Express) {
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
+  // Test mode auth bypass for testing - enabled in development or when TEST_MODE is set
+  if (process.env.TEST_MODE === 'true' || process.env.NODE_ENV === 'development') {
+    const testUserId = req.get('X-Test-User');
+    if (testUserId) {
+      console.log(`🧪 TEST AUTH: Using test user ${testUserId}`);
+      // Mock user object for testing
+      (req as any).user = {
+        claims: {
+          sub: testUserId,
+          email: `${testUserId}@test.com`
+        },
+        expires_at: Math.floor(Date.now() / 1000) + 3600 // Valid for 1 hour
+      };
+      
+      // Ensure test user exists in database to prevent FK constraint errors
+      try {
+        const { storage } = await import('./storage');
+        await storage.upsertUser({
+          id: testUserId,
+          email: `${testUserId}@test.com`,
+          firstName: testUserId,
+          lastName: "TestUser",
+          profileImageUrl: null,
+        });
+        console.log(`✅ Ensured test user ${testUserId} exists in database`);
+      } catch (error) {
+        console.warn(`⚠️ Could not upsert test user ${testUserId}:`, error);
+      }
+      
+      return next();
+    }
+  }
+
   const user = req.user as any;
 
   if (!req.isAuthenticated() || !user.expires_at) {
