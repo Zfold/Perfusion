@@ -194,17 +194,26 @@ export class ObjectStorageService {
     const url = new URL(rawPath);
     const rawObjectPath = url.pathname;
   
+    // Remove the leading bucket name from the path
+    const pathParts = rawObjectPath.split('/').filter(part => part.length > 0);
+    if (pathParts.length < 2) {
+      return rawPath;
+    }
+    
+    // Remove bucket name (first part) and reconstruct the object path
+    const objectPath = '/' + pathParts.slice(1).join('/');
+    
     let objectEntityDir = this.getPrivateObjectDir();
     if (!objectEntityDir.endsWith("/")) {
       objectEntityDir = `${objectEntityDir}/`;
     }
   
-    if (!rawObjectPath.startsWith(objectEntityDir)) {
-      return rawObjectPath;
+    if (!objectPath.startsWith(objectEntityDir)) {
+      return objectPath;
     }
   
-    // Extract the entity ID from the path
-    const entityId = rawObjectPath.slice(objectEntityDir.length);
+    // Extract the entity ID from the path  
+    const entityId = objectPath.slice(objectEntityDir.length);
     return `/objects/${entityId}`;
   }
 
