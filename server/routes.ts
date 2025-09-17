@@ -7,7 +7,8 @@ import {
   insertUserSurgeonSchema,
   insertUserArterialCannulaSchema,
   insertUserCardioplegiaTypeSchema,
-  insertUserVenousCannulationSchema
+  insertUserVenousCannulationSchema,
+  insertUserMiscSchema
 } from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { z } from "zod";
@@ -373,6 +374,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.status(400).json({ message: "Invalid venous cannulation data", errors: error.errors });
       } else {
         res.status(500).json({ message: "Failed to add venous cannulation" });
+      }
+    }
+  });
+
+  // Get user misc (protected)
+  app.get("/api/misc", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const misc = await storage.getUserMisc(userId);
+      res.json(misc);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch misc" });
+    }
+  });
+
+  // Add new misc (protected)
+  app.post("/api/misc", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertUserMiscSchema.parse(req.body);
+      const misc = await storage.addUserMisc(validatedData, userId);
+      res.json(misc);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid misc data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to add misc" });
       }
     }
   });

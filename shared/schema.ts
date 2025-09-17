@@ -37,6 +37,7 @@ export const surgicalCases = pgTable("surgical_cases", {
   arterialCannula: text("arterial_cannula").notNull(),
   venousCannulation: text("venous_cannulation").notNull(),
   cardioplegiaType: text("cardioplegia_type").notNull(),
+  misc: text("misc").notNull(),
   notes: text("notes").notNull().default(""),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -91,6 +92,16 @@ export const userVenousCannulations = pgTable("user_venous_cannulations", {
   uniqueUserVenousCannulation: sql`UNIQUE(user_id, venous_cannulation)`,
 }));
 
+// User misc table for dropdown management
+export const userMisc = pgTable("user_misc", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  misc: text("misc").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  uniqueUserMisc: sql`UNIQUE(user_id, misc)`,
+}));
+
 // User schemas for Replit Auth
 export const upsertUserSchema = createInsertSchema(users).pick({
   id: true,
@@ -127,6 +138,10 @@ export const insertUserVenousCannulationSchema = createInsertSchema(userVenousCa
   .omit({ id: true, createdAt: true, userId: true })
   .pick({ venousCannulation: true });
 
+export const insertUserMiscSchema = createInsertSchema(userMisc)
+  .omit({ id: true, createdAt: true, userId: true })
+  .pick({ misc: true });
+
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertSurgicalCase = z.infer<typeof insertSurgicalCaseSchema>;
@@ -141,3 +156,5 @@ export type InsertUserCardioplegiaType = z.infer<typeof insertUserCardioplegiaTy
 export type UserCardioplegiaType = typeof userCardioplegiaTypes.$inferSelect;
 export type InsertUserVenousCannulation = z.infer<typeof insertUserVenousCannulationSchema>;
 export type UserVenousCannulation = typeof userVenousCannulations.$inferSelect;
+export type InsertUserMisc = z.infer<typeof insertUserMiscSchema>;
+export type UserMisc = typeof userMisc.$inferSelect;

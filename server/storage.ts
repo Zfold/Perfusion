@@ -6,6 +6,7 @@ import {
   userArterialCannulas,
   userCardioplegiaTypes,
   userVenousCannulations,
+  userMisc,
   type User, 
   type SurgicalCase, 
   type UpsertUser, 
@@ -19,7 +20,9 @@ import {
   type InsertUserCardioplegiaType,
   type UserCardioplegiaType,
   type InsertUserVenousCannulation,
-  type UserVenousCannulation
+  type UserVenousCannulation,
+  type InsertUserMisc,
+  type UserMisc
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
@@ -48,6 +51,8 @@ export interface IStorage {
   addUserCardioplegiaType(cardioplegiaData: InsertUserCardioplegiaType, userId: string): Promise<UserCardioplegiaType>;
   getUserVenousCannulations(userId: string): Promise<UserVenousCannulation[]>;
   addUserVenousCannulation(cannulationData: InsertUserVenousCannulation, userId: string): Promise<UserVenousCannulation>;
+  getUserMisc(userId: string): Promise<UserMisc[]>;
+  addUserMisc(miscData: InsertUserMisc, userId: string): Promise<UserMisc>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -274,6 +279,36 @@ export class DatabaseStorage implements IStorage {
     }
     
     return cannulation;
+  }
+
+  async getUserMisc(userId: string): Promise<UserMisc[]> {
+    return await db
+      .select()
+      .from(userMisc)
+      .where(eq(userMisc.userId, userId))
+      .orderBy(userMisc.misc);
+  }
+
+  async addUserMisc(miscData: InsertUserMisc, userId: string): Promise<UserMisc> {
+    const [misc] = await db
+      .insert(userMisc)
+      .values({ ...miscData, userId })
+      .onConflictDoNothing()
+      .returning();
+    
+    // If no row was inserted due to conflict, fetch the existing one
+    if (!misc) {
+      const [existing] = await db
+        .select()
+        .from(userMisc)
+        .where(and(
+          eq(userMisc.userId, userId),
+          eq(userMisc.misc, miscData.misc)
+        ));
+      return existing;
+    }
+    
+    return misc;
   }
 }
 

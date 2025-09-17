@@ -177,6 +177,12 @@ export default function SuggestionsPanel({ caseType, surgeon, onViewAllCases }: 
                       {getDisplayValue(suggestions?.suggestions?.cardioplegiaType)}
                     </span>
                   </div>
+                  <div className="flex justify-between">
+                    <span>Misc:</span>
+                    <span className="font-medium" data-testid="text-suggested-misc">
+                      {getDisplayValue(suggestions?.suggestions?.misc)}
+                    </span>
+                  </div>
                   {suggestions?.suggestions?.notes && (
                     <div className="flex flex-col space-y-1">
                       <span>Common Notes:</span>

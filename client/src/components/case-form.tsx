@@ -72,6 +72,7 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
       arterialCannula: "",
       venousCannulation: "",
       cardioplegiaType: "",
+      misc: "",
       notes: "",
     },
   });
@@ -143,6 +144,7 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
     if (suggestions.arterialCannula) form.setValue("arterialCannula", suggestions.arterialCannula);
     if (suggestions.venousCannulation) form.setValue("venousCannulation", suggestions.venousCannulation);
     if (suggestions.cardioplegiaType) form.setValue("cardioplegiaType", suggestions.cardioplegiaType);
+    if (suggestions.misc) form.setValue("misc", suggestions.misc);
     if (suggestions.notes) form.setValue("notes", suggestions.notes);
   };
 
@@ -393,6 +395,31 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                       addPayloadKey="cardioplegiaType"
                       emptyMessage="No cardioplegia types found."
                       data-testid="combobox-cardioplegia-type"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="misc"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-foreground">
+                    Misc <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <FieldTypeCombobox
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Select or enter misc information..."
+                      apiEndpoint="/api/misc"
+                      fieldKey="misc"
+                      addPayloadKey="misc"
+                      emptyMessage="No misc information found."
+                      data-testid="combobox-misc"
                     />
                   </FormControl>
                   <FormMessage />
