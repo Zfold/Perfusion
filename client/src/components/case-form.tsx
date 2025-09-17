@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Save, RotateCcw } from "lucide-react";
 import Chatbot from "@/components/chatbot";
 import { CaseTypeCombobox } from "@/components/case-type-combobox";
+import { FieldTypeCombobox } from "@/components/field-type-combobox";
 
 interface CaseFormProps {
   onCaseTypeChange: (caseType: string) => void;
@@ -310,26 +311,21 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                   <FormLabel className="text-foreground">
                     Surgeon <span className="text-destructive">*</span>
                   </FormLabel>
-                  <Select 
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                      onSurgeonChange(value);
-                    }} 
-                    value={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger data-testid="select-surgeon">
-                        <SelectValue placeholder="Select surgeon..." />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {SURGEONS.map((surgeon) => (
-                        <SelectItem key={surgeon.value} value={surgeon.value}>
-                          {surgeon.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <FieldTypeCombobox
+                      value={field.value}
+                      onChange={(value) => {
+                        field.onChange(value);
+                        onSurgeonChange(value);
+                      }}
+                      placeholder="Select or enter surgeon..."
+                      apiEndpoint="/api/surgeons"
+                      fieldKey="surgeon"
+                      addPayloadKey="surgeon"
+                      emptyMessage="No surgeons found."
+                      data-testid="combobox-surgeon"
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -343,20 +339,18 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                   <FormLabel className="text-foreground">
                     Arterial Cannula <span className="text-destructive">*</span>
                   </FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-arterial-cannula">
-                        <SelectValue placeholder="Select arterial cannula..." />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {ARTERIAL_CANNULAS.map((cannula) => (
-                        <SelectItem key={cannula.value} value={cannula.value}>
-                          {cannula.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <FieldTypeCombobox
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Select or enter arterial cannula..."
+                      apiEndpoint="/api/arterial-cannulas"
+                      fieldKey="arterialCannula"
+                      addPayloadKey="arterialCannula"
+                      emptyMessage="No arterial cannulas found."
+                      data-testid="combobox-arterial-cannula"
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -441,20 +435,18 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                   <FormLabel className="text-foreground">
                     Cardioplegia Type <span className="text-destructive">*</span>
                   </FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-cardioplegia-type">
-                        <SelectValue placeholder="Select cardioplegia type..." />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {CARDIOPLEGIA_TYPES.map((type) => (
-                        <SelectItem key={type.value} value={type.value}>
-                          {type.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <FieldTypeCombobox
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Select or enter cardioplegia type..."
+                      apiEndpoint="/api/cardioplegia-types"
+                      fieldKey="cardioplegiaType"
+                      addPayloadKey="cardioplegiaType"
+                      emptyMessage="No cardioplegia types found."
+                      data-testid="combobox-cardioplegia-type"
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
