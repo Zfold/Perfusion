@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertSurgicalCaseSchema } from "@shared/schema";
+import { insertSurgicalCaseSchema, insertUserCaseTypeSchema } from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { z } from "zod";
 import OpenAI from "openai";
@@ -67,6 +67,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(similarCases);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch similar cases" });
+    }
+  });
+
+  // Get user case types (protected)
+  app.get("/api/case-types", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const caseTypes = await storage.getUserCaseTypes(userId);
+      res.json(caseTypes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch case types" });
+    }
+  });
+
+  // Add new case type (protected)
+  app.post("/api/case-types", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertUserCaseTypeSchema.parse(req.body);
+      const caseType = await storage.addUserCaseType(validatedData, userId);
+      res.json(caseType);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid case type data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to add case type" });
+      }
     }
   });
 
