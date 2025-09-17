@@ -36,6 +36,8 @@ app.use((req, res, next) => {
   next();
 });
 
+console.log('🚀 BOOT: Enhanced Anthropic with Document Access - Build:', new Date().toISOString());
+
 (async () => {
   const server = await registerRoutes(app);
 

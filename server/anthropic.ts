@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { ObjectStorageService } from './objectStorage.js';
+import { ObjectStorageService } from './objectStorage';
 
 /*
 <important_code_snippet_instructions>
