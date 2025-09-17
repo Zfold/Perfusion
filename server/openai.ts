@@ -59,7 +59,6 @@ export async function getSurgicalAssistantResponse(
   userMessage: string,
   userId?: string
 ): Promise<string> {
-  console.log("🚀 [ENTRY] getSurgicalAssistantResponse called with userId:", userId, "message:", userMessage.substring(0, 50) + "...");
   
   // Check if user has uploaded documents and get document list for context
   let documentContext = '';
@@ -92,16 +91,11 @@ Always prioritize patient safety and follow established medical guidelines. If y
   // Check if the user message references any specific documents and include their content
   let enhancedUserMessage = userMessage;
   
-  console.log("🔍 Debug: Checking document access for user:", userId);
-  console.log("📄 Available documents count:", availableDocuments.length);
-  console.log("📄 Available documents:", availableDocuments.map(d => d.name));
-  console.log("💬 User message:", userMessage);
   
   if (userId && availableDocuments.length > 0) {
     // Look for document references in the user message
     const documentReferences = availableDocuments.filter(doc => {
       const matches = userMessage.toLowerCase().includes(doc.name.toLowerCase());
-      console.log(`🔎 Checking "${doc.name}" against message: ${matches}`);
       return matches;
     });
     
@@ -142,11 +136,6 @@ Always prioritize patient safety and follow established medical guidelines. If y
     });
 
     const textContent = response.choices[0]?.message?.content || '';
-    
-    console.log("🤖 [OpenAI Response Debug] Response object:", JSON.stringify(response, null, 2));
-    console.log("🤖 [OpenAI Response Debug] Choices count:", response.choices?.length || 0);
-    console.log("🤖 [OpenAI Response Debug] First choice content length:", textContent?.length || 0);
-    console.log("🤖 [OpenAI Response Debug] Content preview:", textContent?.substring(0, 100) + "...");
 
     if (!textContent) {
       console.warn("⚠️ [OpenAI] Empty response received from OpenAI API");
