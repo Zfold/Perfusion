@@ -12,7 +12,7 @@ import {
 } from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { z } from "zod";
-import { getSurgicalAssistantResponse } from "./anthropic";
+import { getSurgicalAssistantResponse } from "./openai";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -406,10 +406,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Initialize chat functionality with Anthropic AI
-  // Note: Switched from OpenAI to Anthropic for better medical/surgical AI assistance
+  // Initialize chat functionality with OpenAI
+  // Note: Using OpenAI GPT-5 for medical/surgical AI assistance
 
-  // Create a new chat thread (simplified for Anthropic - just return a session ID)
+  // Create a new chat thread (simplified for OpenAI - just return a session ID)
   app.post("/api/chat/thread", async (req, res) => {
     try {
       // Generate a simple session ID for tracking conversation history
@@ -421,7 +421,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Send a message to the Anthropic surgical assistant with document access
+  // Send a message to the OpenAI surgical assistant with document access
   app.post("/api/chat/message", isAuthenticated, async (req: any, res) => {
     try {
       const { threadId, message } = req.body;
@@ -437,12 +437,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log("Processing message for session:", threadId, "user:", userId);
 
-      // For Anthropic, we'll maintain conversation history in a simple way
+      // For OpenAI, we'll maintain conversation history in a simple way
       // In a production app, you might want to store this in a database or cache
       // For now, we'll simulate a conversation by just sending the current message
       const conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = [];
 
-      // Get response from Anthropic surgical assistant with document access
+      // Get response from OpenAI surgical assistant with document access
       console.log("🔵 [ROUTE] About to call getSurgicalAssistantResponse with userId:", userId);
       const assistantResponse = await getSurgicalAssistantResponse(conversationHistory, message, userId);
       console.log("🟢 [ROUTE] Got response from getSurgicalAssistantResponse, length:", assistantResponse?.length || 0);
@@ -452,7 +452,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         threadId: threadId,
       });
     } catch (error) {
-      console.error("Error sending message to Anthropic:", error);
+      console.error("Error sending message to OpenAI:", error);
       res.status(500).json({ message: "Failed to send message to surgical assistant" });
     }
   });
