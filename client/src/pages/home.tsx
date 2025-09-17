@@ -4,9 +4,10 @@ import Header from "@/components/header";
 import CaseForm from "@/components/case-form";
 import SuggestionsPanel from "@/components/suggestions-panel";
 import CaseHistory from "@/components/case-history";
+import { FileManager } from "@/components/file-manager";
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState<'new-case' | 'history'>('new-case');
+  const [activeTab, setActiveTab] = useState<'new-case' | 'history' | 'files'>('new-case');
   const [selectedCaseType, setSelectedCaseType] = useState('');
   const [selectedSurgeon, setSelectedSurgeon] = useState('');
 
@@ -42,8 +43,10 @@ export default function Home() {
               />
             </div>
           </div>
-        ) : (
+        ) : activeTab === 'history' ? (
           <CaseHistory />
+        ) : (
+          <FileManager />
         )}
       </main>
     </div>

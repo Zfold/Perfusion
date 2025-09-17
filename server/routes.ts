@@ -12,7 +12,9 @@ import {
 } from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { z } from "zod";
-import OpenAI from "openai";
+import { getSurgicalAssistantResponse } from "./anthropic";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { ObjectPermission, ObjectAccessGroupType } from "./objectAcl";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
@@ -405,25 +407,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Initialize OpenAI client
-  const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
+  // Initialize chat functionality with Anthropic AI
+  // Note: Switched from OpenAI to Anthropic for better medical/surgical AI assistance
 
-  const ASSISTANT_ID = "asst_AjEh16GVzbDBH6KVtbqiXnQl";
-
-  // Create a new chat thread
+  // Create a new chat thread (simplified for Anthropic - just return a session ID)
   app.post("/api/chat/thread", async (req, res) => {
     try {
-      const thread = await openai.beta.threads.create();
-      res.json({ threadId: thread.id });
+      // Generate a simple session ID for tracking conversation history
+      const sessionId = `chat_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      res.json({ threadId: sessionId });
     } catch (error) {
-      console.error("Error creating thread:", error);
-      res.status(500).json({ message: "Failed to create chat thread" });
+      console.error("Error creating chat session:", error);
+      res.status(500).json({ message: "Failed to create chat session" });
     }
   });
 
-  // Send a message to your specific assistant with vector store
+  // Send a message to the Anthropic surgical assistant
   app.post("/api/chat/message", async (req, res) => {
     try {
       const { threadId, message } = req.body;
@@ -432,65 +431,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Thread ID and message are required" });
       }
 
-      // Add the user's message to the thread
-      console.log("Adding message to thread:", threadId);
-      await openai.beta.threads.messages.create(threadId, {
-        role: "user",
-        content: message,
-      });
+      console.log("Processing message for session:", threadId);
 
-      // Run your specific assistant with vector store
-      console.log("Creating run for assistant:", ASSISTANT_ID);
-      const run = await openai.beta.threads.runs.create(threadId, {
-        assistant_id: ASSISTANT_ID,
-      });
-      console.log("Run created with ID:", run.id);
+      // For Anthropic, we'll maintain conversation history in a simple way
+      // In a production app, you might want to store this in a database or cache
+      // For now, we'll simulate a conversation by just sending the current message
+      const conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = [];
 
-      // Poll for completion using runs.list to avoid SDK bug
-      console.log("Starting to poll run status - threadId:", threadId, "runId:", run.id);
+      // Get response from Anthropic surgical assistant
+      const assistantResponse = await getSurgicalAssistantResponse(conversationHistory, message);
+
+      res.json({
+        message: assistantResponse,
+        threadId: threadId,
+      });
+    } catch (error) {
+      console.error("Error sending message to Anthropic:", error);
+      res.status(500).json({ message: "Failed to send message to surgical assistant" });
+    }
+  });
+
+  // Object Storage file management routes
+  
+  // Serve files for authenticated users with ACL check
+  app.get("/objects/:objectPath(*)", isAuthenticated, async (req: any, res) => {
+    const userId = req.user?.claims?.sub;
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(
+        req.path,
+      );
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile,
+        userId: userId,
+        requestedPermission: ObjectPermission.READ,
+      });
+      if (!canAccess) {
+        return res.sendStatus(401);
+      }
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error checking object access:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
+  // Get upload URL for a specific file
+  app.post("/api/files/upload-url", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { fileName } = req.body;
       
-      // Use runs.list to avoid SDK bug in runs.retrieve
-      let runStatus = run;
-      let pollCount = 0;
-      const maxPolls = 30; // 30 seconds timeout
-      
-      while (["running", "queued", "in_progress"].includes(runStatus.status) && pollCount < maxPolls) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        const runsPage = await openai.beta.threads.runs.list(threadId, { order: 'desc', limit: 20 });
-        const currentRun = runsPage.data.find(r => r.id === run.id);
-        if (currentRun) {
-          runStatus = currentRun;
-          console.log(`Poll ${pollCount + 1}: Run status is ${runStatus.status}`);
-        }
-        pollCount++;
+      if (!fileName) {
+        return res.status(400).json({ error: "fileName is required" });
       }
 
-      if (pollCount >= maxPolls) {
-        return res.status(504).json({ message: "Assistant response timed out" });
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getUserFileUploadURL(userId, fileName);
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
+  // Set ACL policy after file upload
+  app.post("/api/files/set-policy", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { fileURL } = req.body;
+      
+      if (!fileURL) {
+        return res.status(400).json({ error: "fileURL is required" });
       }
 
-      if (runStatus.status === "completed") {
-        // Get the assistant's messages from your vector store
-        console.log("Retrieving messages from thread:", threadId);
-        const messages = await openai.beta.threads.messages.list(threadId);
-        const assistantMessage = messages.data.find(
-          (msg) => msg.role === "assistant" && msg.run_id === run.id
-        );
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        fileURL,
+        {
+          owner: userId,
+          visibility: "private", // Files are private by default but readable by all authenticated users
+          aclRules: [{
+            group: {
+              type: ObjectAccessGroupType.ALL_USERS,
+              id: "*"
+            },
+            permission: ObjectPermission.READ
+          }]
+        },
+      );
 
-        if (assistantMessage && assistantMessage.content[0].type === "text") {
-          res.json({
-            message: assistantMessage.content[0].text.value,
-            threadId: threadId,
-          });
-        } else {
-          res.status(500).json({ message: "No response from assistant" });
-        }
+      res.json({ objectPath });
+    } catch (error) {
+      console.error("Error setting file policy:", error);
+      res.status(500).json({ error: "Failed to set file policy" });
+    }
+  });
+
+  // List files for authenticated user
+  app.get("/api/files", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const objectStorageService = new ObjectStorageService();
+      const files = await objectStorageService.listUserFiles(userId);
+      res.json(files);
+    } catch (error) {
+      console.error("Error listing files:", error);
+      res.status(500).json({ error: "Failed to list files" });
+    }
+  });
+
+  // Delete a file
+  app.delete("/api/files/:fileName", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { fileName } = req.params;
+      
+      const objectStorageService = new ObjectStorageService();
+      const success = await objectStorageService.deleteUserFile(userId, fileName);
+      
+      if (success) {
+        res.json({ message: "File deleted successfully" });
       } else {
-        res.status(500).json({ message: "Assistant run failed", status: runStatus.status });
+        res.status(404).json({ error: "File not found" });
       }
     } catch (error) {
-      console.error("Error sending message:", error);
-      res.status(500).json({ message: "Failed to send message" });
+      console.error("Error deleting file:", error);
+      res.status(500).json({ error: "Failed to delete file" });
     }
   });
 

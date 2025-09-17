@@ -1,4 +1,4 @@
-import { Download, Heart, LogOut, User } from "lucide-react";
+import { Download, Heart, LogOut, User, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -7,8 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface HeaderProps {
-  activeTab: 'new-case' | 'history';
-  onTabChange: (tab: 'new-case' | 'history') => void;
+  activeTab: 'new-case' | 'history' | 'files';
+  onTabChange: (tab: 'new-case' | 'history' | 'files') => void;
 }
 
 export default function Header({ activeTab, onTabChange }: HeaderProps) {
@@ -105,6 +105,18 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
               data-testid="button-case-history"
             >
               Case History
+            </button>
+            <button 
+              className={`font-medium transition-colors ${
+                activeTab === 'files' 
+                  ? 'text-foreground' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+              onClick={() => onTabChange('files')}
+              data-testid="button-files"
+            >
+              <FileText className="mr-1 h-4 w-4 inline" />
+              Files
             </button>
             <Button
               onClick={handleExport}
