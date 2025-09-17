@@ -61,6 +61,8 @@ export async function getSurgicalAssistantResponse(
   userMessage: string,
   userId?: string
 ): Promise<string> {
+  console.log("🚀 [ENTRY] getSurgicalAssistantResponse called with userId:", userId, "message:", userMessage.substring(0, 50) + "...");
+  
   // Check if user has uploaded documents and get document list for context
   let documentContext = '';
   let availableDocuments: Array<{name: string; path: string; size: number; contentType: string; uploaded: Date}> = [];
