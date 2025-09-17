@@ -2,15 +2,32 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertSurgicalCaseSchema } from "@shared/schema";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { z } from "zod";
 import OpenAI from "openai";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Create a new surgical case
-  app.post("/api/cases", async (req, res) => {
+  // Setup authentication
+  await setupAuth(app);
+
+  // Auth user route
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Create a new surgical case (protected)
+  app.post("/api/cases", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
       const validatedData = insertSurgicalCaseSchema.parse(req.body);
-      const surgicalCase = await storage.createSurgicalCase(validatedData);
+      const surgicalCase = await storage.createSurgicalCase(validatedData, userId);
       res.json(surgicalCase);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -21,19 +38,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all surgical cases
-  app.get("/api/cases", async (req, res) => {
+  // Get all surgical cases (protected)
+  app.get("/api/cases", isAuthenticated, async (req: any, res) => {
     try {
-      const cases = await storage.getAllSurgicalCases();
+      const userId = req.user.claims.sub;
+      const cases = await storage.getAllSurgicalCases(userId);
       res.json(cases);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch cases" });
     }
   });
 
-  // Get similar cases for suggestions
-  app.get("/api/cases/similar", async (req, res) => {
+  // Get similar cases for suggestions (protected)
+  app.get("/api/cases/similar", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const { caseType, surgeon } = req.query;
       
       if (!caseType || !surgeon) {
@@ -42,7 +61,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const similarCases = await storage.getSimilarCases(
         caseType as string,
-        surgeon as string
+        surgeon as string,
+        userId
       );
       res.json(similarCases);
     } catch (error) {
@@ -50,9 +70,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get suggestions based on similar cases
-  app.get("/api/suggestions", async (req, res) => {
+  // Get suggestions based on similar cases (protected)
+  app.get("/api/suggestions", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const { caseType, surgeon } = req.query;
       
       if (!caseType || !surgeon) {
@@ -61,11 +82,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const similarCases = await storage.getSimilarCases(
         caseType as string,
-        surgeon as string
+        surgeon as string,
+        userId
       );
 
       // Also get case-type specific REDO statistics
-      const caseTypeOnlyCases = await storage.getAllSurgicalCases().then(allCases => 
+      const caseTypeOnlyCases = await storage.getAllSurgicalCases(userId).then(allCases => 
         allCases.filter(c => c.caseType === caseType)
       );
 
@@ -87,8 +109,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             redoPercentage,
             totalCaseTypeCases: caseTypeRedoStats.total,
             message: caseTypeRedoStats.total > 0 
-              ? `${redoPercentage}% of ${caseType.toUpperCase()} cases in your history were REDOs`
-              : `No historical data for ${caseType.toUpperCase()} cases`
+              ? `${redoPercentage}% of ${(caseType as string).toUpperCase()} cases in your history were REDOs`
+              : `No historical data for ${(caseType as string).toUpperCase()} cases`
           }
         });
       }
@@ -173,7 +195,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         caseTypeStats: {
           redoPercentage,
           totalCaseTypeCases: caseTypeRedoStats.total,
-          message: `${redoPercentage}% of ${caseType.toUpperCase()} cases in your history were REDOs`
+          message: `${redoPercentage}% of ${(caseType as string).toUpperCase()} cases in your history were REDOs`
         }
       });
     } catch (error) {
@@ -181,10 +203,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get a specific case by ID
-  app.get("/api/cases/:id", async (req, res) => {
+  // Get a specific case by ID (protected)
+  app.get("/api/cases/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const surgicalCase = await storage.getSurgicalCaseById(req.params.id);
+      const userId = req.user.claims.sub;
+      const surgicalCase = await storage.getSurgicalCaseById(req.params.id, userId);
       if (!surgicalCase) {
         return res.status(404).json({ message: "Case not found" });
       }
@@ -194,11 +217,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Update a case
-  app.patch("/api/cases/:id", async (req, res) => {
+  // Update a case (protected)
+  app.patch("/api/cases/:id", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const validatedData = insertSurgicalCaseSchema.partial().parse(req.body);
-      const surgicalCase = await storage.updateSurgicalCase(req.params.id, validatedData);
+      const surgicalCase = await storage.updateSurgicalCase(req.params.id, validatedData, userId);
       if (!surgicalCase) {
         return res.status(404).json({ message: "Case not found" });
       }
@@ -212,10 +236,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Delete a case
-  app.delete("/api/cases/:id", async (req, res) => {
+  // Delete a case (protected)
+  app.delete("/api/cases/:id", isAuthenticated, async (req: any, res) => {
     try {
-      await storage.deleteSurgicalCase(req.params.id);
+      const userId = req.user.claims.sub;
+      await storage.deleteSurgicalCase(req.params.id, userId);
       res.json({ message: "Case deleted successfully" });
     } catch (error) {
       res.status(500).json({ message: "Failed to delete case" });
