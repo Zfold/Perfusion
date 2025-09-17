@@ -1,7 +1,10 @@
-import { Download, Heart } from "lucide-react";
+import { Download, Heart, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface HeaderProps {
   activeTab: 'new-case' | 'history';
@@ -10,6 +13,7 @@ interface HeaderProps {
 
 export default function Header({ activeTab, onTabChange }: HeaderProps) {
   const { toast } = useToast();
+  const { user, isAuthenticated } = useAuth();
   
   const { data: cases } = useQuery({
     queryKey: ['/api/cases'],
@@ -110,6 +114,44 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
               <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
+            
+            {isAuthenticated && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full" data-testid="button-user-menu">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user?.profileImageUrl || ""} alt="Profile" />
+                      <AvatarFallback>
+                        <User className="h-4 w-4" />
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <div className="flex items-center justify-start gap-2 p-2">
+                    <div className="flex flex-col space-y-1 leading-none">
+                      {user?.firstName && user?.lastName && (
+                        <p className="text-sm font-medium" data-testid="text-user-name">
+                          {user.firstName} {user.lastName}
+                        </p>
+                      )}
+                      {user?.email && (
+                        <p className="text-xs text-muted-foreground" data-testid="text-user-email">
+                          {user.email}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <DropdownMenuItem 
+                    onClick={() => window.location.href = "/api/logout"}
+                    data-testid="button-logout"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </nav>
         </div>
       </div>
