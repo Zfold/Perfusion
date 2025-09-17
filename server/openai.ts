@@ -137,11 +137,21 @@ Always prioritize patient safety and follow established medical guidelines. If y
     const response = await openai.chat.completions.create({
       model: DEFAULT_MODEL_STR, // "gpt-5"
       messages: messages,
-      max_tokens: 1500,
-      temperature: 0.7,
+      max_completion_tokens: 1500,
+      // Note: GPT-5 only supports default temperature (1)
     });
 
-    const textContent = response.choices[0]?.message?.content || 'I apologize, but I was unable to generate a response.';
+    const textContent = response.choices[0]?.message?.content || '';
+    
+    console.log("🤖 [OpenAI Response Debug] Response object:", JSON.stringify(response, null, 2));
+    console.log("🤖 [OpenAI Response Debug] Choices count:", response.choices?.length || 0);
+    console.log("🤖 [OpenAI Response Debug] First choice content length:", textContent?.length || 0);
+    console.log("🤖 [OpenAI Response Debug] Content preview:", textContent?.substring(0, 100) + "...");
+
+    if (!textContent) {
+      console.warn("⚠️ [OpenAI] Empty response received from OpenAI API");
+      return 'I apologize, but I was unable to generate a response.';
+    }
 
     return textContent;
   } catch (error) {
@@ -192,8 +202,8 @@ Format your response as JSON with keys: "equipmentSuggestions", "riskAssessment"
           content: analysisPrompt 
         }
       ],
-      max_tokens: 1000,
-      temperature: 0.3,
+      max_completion_tokens: 1000,
+      // Note: GPT-5 only supports default temperature (1)
       response_format: { type: "json_object" },
     });
 
