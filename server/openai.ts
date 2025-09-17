@@ -93,10 +93,27 @@ Always prioritize patient safety and follow established medical guidelines. If y
   
   
   if (userId && availableDocuments.length > 0) {
-    // Look for document references in the user message
+    console.log('🔍 [Document Debug] Available documents:', availableDocuments.map(d => d.name));
+    console.log('🔍 [Document Debug] User message:', userMessage);
+    
+    // Look for document references in the user message - improved matching
     const documentReferences = availableDocuments.filter(doc => {
-      const matches = userMessage.toLowerCase().includes(doc.name.toLowerCase());
-      return matches;
+      const docNameLower = doc.name.toLowerCase();
+      const messageLower = userMessage.toLowerCase();
+      
+      // Check if document name appears in message
+      const nameInMessage = messageLower.includes(docNameLower);
+      
+      // Check if keywords from message appear in document name
+      const keywords = messageLower.split(' ').filter(word => word.length > 3);
+      const keywordInName = keywords.some(keyword => docNameLower.includes(keyword));
+      
+      console.log(`🔍 [Document Debug] Checking "${doc.name}":
+  - nameInMessage: ${nameInMessage}
+  - keywordInName: ${keywordInName}
+  - keywords found: ${keywords.filter(k => docNameLower.includes(k))}`);
+      
+      return nameInMessage || keywordInName;
     });
     
     // If documents are referenced, try to read their content
@@ -131,6 +148,8 @@ Always prioritize patient safety and follow established medical guidelines. If y
     console.log("🔍 [OpenAI Debug] About to call OpenAI with model:", DEFAULT_MODEL_STR);
     console.log("🔍 [OpenAI Debug] Messages count:", messages.length);
     console.log("🔍 [OpenAI Debug] System prompt length:", systemPrompt.length);
+    console.log("🔍 [OpenAI Debug] Enhanced user message length:", enhancedUserMessage.length);
+    console.log("🔍 [OpenAI Debug] Enhanced message preview:", enhancedUserMessage.substring(0, 300) + "...");
 
     const response = await openai.chat.completions.create({
       model: DEFAULT_MODEL_STR, // "gpt-4o-mini"
