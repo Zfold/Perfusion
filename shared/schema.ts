@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, index, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, index, jsonb, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -102,6 +102,27 @@ export const userMisc = pgTable("user_misc", {
   uniqueUserMisc: sql`UNIQUE(user_id, misc)`,
 }));
 
+// User files table for tracking OpenAI file ownership and metadata
+export const userFiles = pgTable("user_files", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  openaiFileId: varchar("openai_file_id").notNull().unique(),
+  filename: text("filename").notNull(),
+  contentType: text("content_type"),
+  bytes: integer("bytes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// User vector stores table for tracking per-user OpenAI resources (SECURITY FIX)
+export const userVectorStores = pgTable("user_vector_stores", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }).unique(),
+  vectorStoreId: varchar("vector_store_id").notNull().unique(),
+  assistantId: varchar("assistant_id").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // User schemas for Replit Auth
 export const upsertUserSchema = createInsertSchema(users).pick({
   id: true,
@@ -142,6 +163,12 @@ export const insertUserMiscSchema = createInsertSchema(userMisc)
   .omit({ id: true, createdAt: true, userId: true })
   .pick({ misc: true });
 
+export const insertUserFileSchema = createInsertSchema(userFiles)
+  .omit({ id: true, createdAt: true, userId: true });
+
+export const insertUserVectorStoreSchema = createInsertSchema(userVectorStores)
+  .omit({ id: true, createdAt: true, updatedAt: true, userId: true });
+
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertSurgicalCase = z.infer<typeof insertSurgicalCaseSchema>;
@@ -158,3 +185,7 @@ export type InsertUserVenousCannulation = z.infer<typeof insertUserVenousCannula
 export type UserVenousCannulation = typeof userVenousCannulations.$inferSelect;
 export type InsertUserMisc = z.infer<typeof insertUserMiscSchema>;
 export type UserMisc = typeof userMisc.$inferSelect;
+export type InsertUserFile = z.infer<typeof insertUserFileSchema>;
+export type UserFile = typeof userFiles.$inferSelect;
+export type InsertUserVectorStore = z.infer<typeof insertUserVectorStoreSchema>;
+export type UserVectorStore = typeof userVectorStores.$inferSelect;

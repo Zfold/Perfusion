@@ -7,6 +7,8 @@ import {
   userCardioplegiaTypes,
   userVenousCannulations,
   userMisc,
+  userFiles,
+  userVectorStores,
   type User, 
   type SurgicalCase, 
   type UpsertUser, 
@@ -22,7 +24,11 @@ import {
   type InsertUserVenousCannulation,
   type UserVenousCannulation,
   type InsertUserMisc,
-  type UserMisc
+  type UserMisc,
+  type InsertUserFile,
+  type UserFile,
+  type InsertUserVectorStore,
+  type UserVectorStore
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
@@ -53,6 +59,16 @@ export interface IStorage {
   addUserVenousCannulation(cannulationData: InsertUserVenousCannulation, userId: string): Promise<UserVenousCannulation>;
   getUserMisc(userId: string): Promise<UserMisc[]>;
   addUserMisc(miscData: InsertUserMisc, userId: string): Promise<UserMisc>;
+  
+  // File operations (user-specific for security)
+  trackUserFile(fileData: InsertUserFile, userId: string): Promise<UserFile>;
+  getUserFiles(userId: string): Promise<UserFile[]>;
+  getUserFileByOpenAIId(openaiFileId: string, userId: string): Promise<UserFile | undefined>;
+  deleteUserFile(openaiFileId: string, userId: string): Promise<boolean>;
+  
+  // Vector store operations (SECURITY FIX: per-user isolation)
+  getUserVectorStore(userId: string): Promise<UserVectorStore | undefined>;
+  createUserVectorStore(vectorStoreData: InsertUserVectorStore, userId: string): Promise<UserVectorStore>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -309,6 +325,62 @@ export class DatabaseStorage implements IStorage {
     }
     
     return misc;
+  }
+
+  // File operations (user-specific for security)
+  async trackUserFile(fileData: InsertUserFile, userId: string): Promise<UserFile> {
+    const [userFile] = await db
+      .insert(userFiles)
+      .values({ ...fileData, userId })
+      .returning();
+    return userFile;
+  }
+
+  async getUserFiles(userId: string): Promise<UserFile[]> {
+    return await db
+      .select()
+      .from(userFiles)
+      .where(eq(userFiles.userId, userId))
+      .orderBy(desc(userFiles.createdAt));
+  }
+
+  async getUserFileByOpenAIId(openaiFileId: string, userId: string): Promise<UserFile | undefined> {
+    const [userFile] = await db
+      .select()
+      .from(userFiles)
+      .where(and(
+        eq(userFiles.openaiFileId, openaiFileId),
+        eq(userFiles.userId, userId)
+      ));
+    return userFile;
+  }
+
+  async deleteUserFile(openaiFileId: string, userId: string): Promise<boolean> {
+    const result = await db
+      .delete(userFiles)
+      .where(and(
+        eq(userFiles.openaiFileId, openaiFileId),
+        eq(userFiles.userId, userId)
+      ))
+      .returning();
+    return result.length > 0;
+  }
+
+  // Vector store operations (SECURITY FIX: per-user isolation)
+  async getUserVectorStore(userId: string): Promise<UserVectorStore | undefined> {
+    const [vectorStore] = await db
+      .select()
+      .from(userVectorStores)
+      .where(eq(userVectorStores.userId, userId));
+    return vectorStore;
+  }
+
+  async createUserVectorStore(vectorStoreData: InsertUserVectorStore, userId: string): Promise<UserVectorStore> {
+    const [vectorStore] = await db
+      .insert(userVectorStores)
+      .values({ ...vectorStoreData, userId })
+      .returning();
+    return vectorStore;
   }
 }
 

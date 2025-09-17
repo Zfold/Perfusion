@@ -8,28 +8,31 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-// Create a vector store for document management (one per application)
-let vectorStoreId: string | null = null;
-let assistantId: string | null = null;
-
-// Initialize the vector store and assistant
-async function initializeAssistant() {
-  if (vectorStoreId && assistantId) {
-    return { vectorStoreId, assistantId };
-  }
-
+// SECURITY FIX: Get or create user-specific vector store and assistant
+async function getUserVectorStore(userId: string): Promise<{ vectorStoreId: string; assistantId: string }> {
   try {
-    // Use type assertion to bypass stale TypeScript definitions
+    const { storage } = await import('./storage');
+    
+    // Check if user already has a vector store
+    const existingStore = await storage.getUserVectorStore(userId);
+    if (existingStore) {
+      console.log(`♻️ Using existing vector store for user ${userId}: ${existingStore.vectorStoreId}`);
+      return {
+        vectorStoreId: existingStore.vectorStoreId,
+        assistantId: existingStore.assistantId
+      };
+    }
+
+    // Create new user-specific vector store and assistant
     const beta = (openai as any).beta;
     
-    // Create a vector store for document storage
+    // Create a vector store for this user's documents
     const vectorStore = await beta.vectorStores.create({
-      name: "Surgical Assistant Documents",
+      name: `Surgical Assistant Documents - User ${userId.substring(0, 8)}`,
     });
-    vectorStoreId = vectorStore.id;
-    console.log(`✅ Created vector store: ${vectorStoreId}`);
+    console.log(`✅ Created user vector store: ${vectorStore.id} for user ${userId}`);
 
-    // Create an assistant with the vector store
+    // Create an assistant with this user's vector store
     const assistant = await beta.assistants.create({
       name: "Surgical Assistant",
       instructions: `You are a highly knowledgeable surgical assistant specializing in cardiovascular procedures. You have access to comprehensive surgical equipment information and best practices through uploaded documents. Your role is to:
@@ -43,7 +46,9 @@ async function initializeAssistant() {
 
 You should be professional, accurate, and focus on evidence-based recommendations. When discussing specific procedures or equipment, provide detailed explanations that help medical professionals make informed decisions.
 
-Always prioritize patient safety and follow established medical guidelines. When referencing information from uploaded documents, be specific about which document you're referencing.`,
+Always prioritize patient safety and follow established medical guidelines. When referencing information from uploaded documents, be specific about which document you're referencing.
+
+IMPORTANT: You only have access to documents uploaded by this specific user. You cannot access or reference documents from other users.`,
       model: DEFAULT_MODEL_STR,
       tools: [{ type: "file_search" }],
       tool_resources: {
@@ -52,20 +57,30 @@ Always prioritize patient safety and follow established medical guidelines. When
         }
       }
     });
-    assistantId = assistant.id;
-    console.log(`✅ Created assistant: ${assistantId}`);
+    console.log(`✅ Created user assistant: ${assistant.id} for user ${userId}`);
 
-    return { vectorStoreId, assistantId };
+    // Store the mapping in database for persistence
+    await storage.createUserVectorStore({
+      vectorStoreId: vectorStore.id,
+      assistantId: assistant.id
+    }, userId);
+    console.log(`✅ Stored vector store mapping for user ${userId}`);
+
+    return {
+      vectorStoreId: vectorStore.id,
+      assistantId: assistant.id
+    };
   } catch (error) {
-    console.error("Error initializing OpenAI Assistant:", error);
+    console.error(`Error getting/creating vector store for user ${userId}:`, error);
     throw error;
   }
 }
 
-// Upload a file to OpenAI vector store
-export async function uploadFileToAssistant(file: Buffer, filename: string): Promise<string> {
+// Upload a file to OpenAI vector store and track user ownership (SECURITY FIX)
+export async function uploadFileToAssistant(file: Buffer, filename: string, userId: string, contentType?: string): Promise<string> {
   try {
-    const { assistantId, vectorStoreId } = await initializeAssistant();
+    const { storage } = await import('./storage');
+    const { vectorStoreId } = await getUserVectorStore(userId);
     
     // Create a file in OpenAI using toFile helper
     const openaiFile = await openai.files.create({
@@ -81,6 +96,15 @@ export async function uploadFileToAssistant(file: Buffer, filename: string): Pro
     });
     console.log(`✅ Added file to vector store: ${filename}`);
     
+    // Track the file ownership in our database
+    await storage.trackUserFile({
+      openaiFileId: openaiFile.id,
+      filename: filename,
+      contentType: contentType || null,
+      bytes: file.length
+    }, userId);
+    console.log(`✅ Tracked file ownership for user ${userId}: ${filename}`);
+    
     return openaiFile.id;
   } catch (error) {
     console.error('Error uploading file to OpenAI:', error);
@@ -88,38 +112,55 @@ export async function uploadFileToAssistant(file: Buffer, filename: string): Pro
   }
 }
 
-// List files in the OpenAI vector store
-export async function listAssistantFiles(): Promise<Array<{id: string; filename: string; created_at: number; bytes: number}>> {
+// List files in the OpenAI vector store filtered by user ownership (SECURITY FIX)
+export async function listAssistantFiles(userId: string): Promise<Array<{id: string; filename: string; created_at: number; bytes: number}>> {
   try {
-    const { vectorStoreId } = await initializeAssistant();
+    const { storage } = await import('./storage');
     
-    const beta = (openai as any).beta;
-    const vectorStoreFiles = await beta.vectorStores.files.list(vectorStoreId!);
+    // Get only files owned by this user from our database
+    const userFiles = await storage.getUserFiles(userId);
     
-    // Get detailed information for each file
+    // Get detailed information for each user-owned file from OpenAI
     const fileDetails = await Promise.all(
-      vectorStoreFiles.data.map(async (vsFile: any) => {
-        const fileInfo = await openai.files.retrieve(vsFile.file_id);
-        return {
-          id: fileInfo.id,
-          filename: fileInfo.filename,
-          created_at: fileInfo.created_at,
-          bytes: fileInfo.bytes
-        };
+      userFiles.map(async (userFile) => {
+        try {
+          const fileInfo = await openai.files.retrieve(userFile.openaiFileId);
+          return {
+            id: fileInfo.id,
+            filename: fileInfo.filename,
+            created_at: fileInfo.created_at,
+            bytes: fileInfo.bytes
+          };
+        } catch (error) {
+          // File might have been deleted from OpenAI but still in our DB
+          console.warn(`File ${userFile.openaiFileId} not found in OpenAI, cleaning up...`);
+          await storage.deleteUserFile(userFile.openaiFileId, userId);
+          return null;
+        }
       })
     );
     
-    return fileDetails;
+    // Filter out null entries (deleted files)
+    return fileDetails.filter(file => file !== null) as Array<{id: string; filename: string; created_at: number; bytes: number}>;
   } catch (error) {
     console.error('Error listing assistant files:', error);
     return [];
   }
 }
 
-// Delete a file from OpenAI vector store
-export async function deleteAssistantFile(fileId: string): Promise<boolean> {
+// Delete a file from OpenAI vector store with user ownership validation (SECURITY FIX)
+export async function deleteAssistantFile(fileId: string, userId: string): Promise<boolean> {
   try {
-    const { vectorStoreId } = await initializeAssistant();
+    const { storage } = await import('./storage');
+    
+    // Verify user ownership before deletion (CRITICAL SECURITY CHECK)
+    const userFile = await storage.getUserFileByOpenAIId(fileId, userId);
+    if (!userFile) {
+      console.warn(`User ${userId} attempted to delete file ${fileId} they don't own`);
+      return false;
+    }
+    
+    const { vectorStoreId } = await getUserVectorStore(userId);
     const beta = (openai as any).beta;
     
     // First, find the vector-store-file ID that corresponds to this file ID
@@ -134,7 +175,10 @@ export async function deleteAssistantFile(fileId: string): Promise<boolean> {
     // Delete the file from OpenAI
     await openai.files.del(fileId);
     
-    console.log(`✅ Deleted file: ${fileId}`);
+    // Remove from our database
+    await storage.deleteUserFile(fileId, userId);
+    
+    console.log(`✅ Deleted file: ${fileId} for user ${userId}`);
     return true;
   } catch (error) {
     console.error('Error deleting file:', error);
@@ -142,7 +186,7 @@ export async function deleteAssistantFile(fileId: string): Promise<boolean> {
   }
 }
 
-// Medical/surgical assistant function using OpenAI Assistant API with vector store
+// Medical/surgical assistant function using OpenAI Assistant API with vector store (SECURITY FIX)
 export async function getSurgicalAssistantResponse(
   conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }>,
   userMessage: string,
@@ -150,7 +194,13 @@ export async function getSurgicalAssistantResponse(
   threadId?: string
 ): Promise<{response: string; threadId: string}> {
   try {
-    const { assistantId } = await initializeAssistant();
+    // SECURITY FIX: Require userId for per-user isolation
+    if (!userId) {
+      throw new Error('User ID is required for secure assistant access');
+    }
+    
+    const { assistantId } = await getUserVectorStore(userId);
+    console.log(`🔒 Using user-specific assistant ${assistantId} for user ${userId}`);
     
     // Use existing thread or create a new one
     let thread;

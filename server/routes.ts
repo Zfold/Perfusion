@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import multer from 'multer';
 import { storage } from "./storage";
 import { 
   insertSurgicalCaseSchema, 
@@ -12,10 +13,22 @@ import {
 } from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { z } from "zod";
-import { getSurgicalAssistantResponse } from "./openai";
-import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { getSurgicalAssistantResponse, uploadFileToAssistant, listAssistantFiles, deleteAssistantFile } from "./openai";
+import OpenAI from 'openai';
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup multer for file uploads (memory storage)
+  const upload = multer({ 
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 50 * 1024 * 1024, // 50MB limit
+    }
+  });
+
   // Setup authentication
   await setupAuth(app);
 
@@ -409,15 +422,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize chat functionality with OpenAI
   // Note: Using OpenAI GPT-5 for medical/surgical AI assistance
 
-  // Create a new chat thread (simplified for OpenAI - just return a session ID)
-  app.post("/api/chat/thread", async (req, res) => {
+  // Create a new chat thread (FIXED: now creates real OpenAI thread)
+  app.post("/api/chat/thread", isAuthenticated, async (req: any, res) => {
     try {
-      // Generate a simple session ID for tracking conversation history
-      const sessionId = `chat_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      res.json({ threadId: sessionId });
+      const userId = req.user.claims.sub;
+      
+      // Create a real OpenAI thread instead of fake sessionId
+      const thread = await (openai as any).beta.threads.create();
+      
+      console.log(`🆕 Created real OpenAI thread for user ${userId}: ${thread.id}`);
+      res.json({ threadId: thread.id });
     } catch (error) {
-      console.error("Error creating chat session:", error);
-      res.status(500).json({ message: "Failed to create chat session" });
+      console.error("Error creating OpenAI chat thread:", error);
+      res.status(500).json({ message: "Failed to create chat thread" });
     }
   });
 
@@ -443,11 +460,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = [];
 
       // Get response from OpenAI surgical assistant with document access
-      const assistantResponse = await getSurgicalAssistantResponse(conversationHistory, message, userId);
+      const { response, threadId: newThreadId } = await getSurgicalAssistantResponse(conversationHistory, message, userId, threadId);
 
       res.json({
-        message: assistantResponse,
-        threadId: threadId,
+        message: response,
+        threadId: newThreadId,
       });
     } catch (error) {
       console.error("Error sending message to OpenAI:", error);
@@ -457,108 +474,113 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Simple file management without complex ACL system
   
-  // Get upload URL for a file
-  app.post("/api/files/upload-url", isAuthenticated, async (req: any, res) => {
+  // Direct file upload to OpenAI with user ownership tracking (SECURITY FIX)
+  app.post("/api/files/upload", isAuthenticated, upload.single('file'), async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { fileName } = req.body;
       
-      if (!fileName) {
-        return res.status(400).json({ error: "fileName is required" });
+      // Check if file was uploaded via multer
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
       }
-
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getUserFileUploadURL(userId, fileName);
-      res.json({ uploadURL });
-    } catch (error) {
-      console.error("Error getting upload URL:", error);
-      res.status(500).json({ error: "Failed to get upload URL" });
-    }
-  });
-
-  // Simplified file upload completion - return success with objectPath for frontend compatibility
-  app.post("/api/files/set-policy", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const { fileURL } = req.body;
       
-      if (!fileURL) {
-        return res.status(400).json({ error: "fileURL is required" });
-      }
-
-      // Create a normalized object path that points to the user's file
-      const objectStorageService = new ObjectStorageService();
-      const objectPath = objectStorageService.normalizeObjectEntityPath(fileURL);
-
-      console.log(`✅ File uploaded successfully by user ${userId}: ${fileURL} -> ${objectPath}`);
+      const file = req.file.buffer;
+      const filename = req.file.originalname;
+      const contentType = req.file.mimetype; // Use actual content type
+      
+      // Pass userId and contentType for ownership tracking
+      const fileId = await uploadFileToAssistant(file, filename, userId, contentType);
+      console.log(`✅ File uploaded to OpenAI by user ${userId}: ${filename} -> ${fileId}`);
+      
       res.json({ 
         success: true, 
         message: "File uploaded successfully",
-        objectPath: objectPath  // Include objectPath for frontend compatibility
+        fileId: fileId,
+        filename: filename
       });
     } catch (error) {
-      console.error("Error confirming file upload:", error);
-      res.status(500).json({ error: "Failed to confirm file upload" });
+      console.error("Error uploading file to OpenAI:", error);
+      res.status(500).json({ error: "Failed to upload file" });
     }
   });
 
-  // List files for user
+
+  // List OpenAI files filtered by user ownership (SECURITY FIX)
   app.get("/api/files", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const objectStorageService = new ObjectStorageService();
-      const files = await objectStorageService.listUserFiles(userId);
-      res.json(files);
+      
+      // Pass userId to get only user-owned files
+      const files = await listAssistantFiles(userId);
+      
+      // Transform to match expected frontend format
+      const transformedFiles = files.map(file => ({
+        id: file.id,
+        name: file.filename,
+        size: file.bytes,
+        contentType: 'application/octet-stream', // OpenAI doesn't provide content type
+        uploaded: new Date(file.created_at * 1000), // Convert Unix timestamp
+        path: `/files/${file.id}` // Virtual path for frontend compatibility
+      }));
+      
+      console.log(`📂 Listed ${transformedFiles.length} files for user ${userId}`);
+      res.json(transformedFiles);
     } catch (error) {
-      console.error("Error listing files:", error);
+      console.error("Error listing OpenAI files:", error);
       res.status(500).json({ error: "Failed to list files" });
     }
   });
 
-  // Secure file download - only allow users to download their own files
-  app.get("/objects/:objectPath(*)", isAuthenticated, async (req: any, res) => {
+  // File download from OpenAI (for frontend compatibility)
+  app.get("/files/:fileId", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ error: "Authentication required" });
       }
 
-      const objectPath = req.path; // e.g., "/objects/users/12345/filename.pdf"
+      const { fileId } = req.params;
       
-      // Security check: ensure the path belongs to the authenticated user
-      const expectedUserPath = `/objects/users/${userId}/`;
-      if (!objectPath.startsWith(expectedUserPath)) {
-        return res.status(403).json({ error: "Access denied - you can only access your own files" });
-      }
-
-      const objectStorageService = new ObjectStorageService();
-      const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
-      objectStorageService.downloadObject(objectFile, res);
-    } catch (error) {
-      console.error("Error serving file:", error);
-      if (error instanceof ObjectNotFoundError) {
+      // For OpenAI files, we can't directly download them through our API
+      // OpenAI doesn't provide direct download URLs for assistant files
+      // This endpoint exists for frontend compatibility but returns info about the file
+      const files = await listAssistantFiles(userId);
+      const file = files.find(f => f.id === fileId);
+      
+      if (!file) {
         return res.status(404).json({ error: "File not found" });
       }
-      return res.status(500).json({ error: "Failed to serve file" });
+      
+      res.json({
+        message: "File exists in OpenAI system",
+        filename: file.filename,
+        id: file.id,
+        size: file.bytes,
+        note: "Files are used by AI assistant for document search. Direct download not available."
+      });
+    } catch (error) {
+      console.error("Error accessing file:", error);
+      return res.status(500).json({ error: "Failed to access file" });
     }
   });
 
-  // Delete a file
-  app.delete("/api/files/:fileName", isAuthenticated, async (req: any, res) => {
+  // Delete a file from OpenAI with user ownership validation (SECURITY FIX)
+  app.delete("/api/files/:fileId", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { fileName } = req.params;
+      const { fileId } = req.params;
       
-      const objectStorageService = new ObjectStorageService();
-      const success = await objectStorageService.deleteUserFile(userId, fileName);
+      // Pass userId for ownership validation
+      const success = await deleteAssistantFile(fileId, userId);
       
       if (success) {
+        console.log(`🗑️ File deleted from OpenAI by user ${userId}: ${fileId}`);
         res.json({ message: "File deleted successfully" });
       } else {
-        res.status(404).json({ error: "File not found" });
+        res.status(404).json({ error: "File not found or access denied" });
       }
     } catch (error) {
-      console.error("Error deleting file:", error);
+      console.error("Error deleting OpenAI file:", error);
       res.status(500).json({ error: "Failed to delete file" });
     }
   });
