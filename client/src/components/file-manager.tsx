@@ -8,11 +8,12 @@ import { useToast } from "@/hooks/use-toast";
 import axios from "axios";
 
 interface FileInfo {
+  id: string; // OpenAI file ID
   name: string;
-  path: string;
   size: number;
   contentType: string;
   uploaded: string;
+  path?: string; // Optional for backward compatibility
 }
 
 export function FileManager() {
@@ -26,38 +27,33 @@ export function FileManager() {
     queryKey: ["/api/files"],
   });
 
-  // Upload file mutation
+  // Upload file mutation (using multipart form data for OpenAI)
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
       setIsUploading(true);
       
       try {
-        // Get upload URL
-        const { data: uploadData } = await axios.post("/api/files/upload-url", {
-          fileName: file.name,
-        });
+        // Create form data for multipart upload
+        const formData = new FormData();
+        formData.append('file', file);
 
-        // Upload file directly to storage
-        await axios.put(uploadData.uploadURL, file, {
+        // Upload directly to OpenAI via our backend
+        const response = await axios.post('/api/files/upload', formData, {
           headers: {
-            "Content-Type": file.type,
+            'Content-Type': 'multipart/form-data',
           },
         });
 
-        // Set ACL policy for the uploaded file
-        await axios.post("/api/files/set-policy", {
-          fileURL: uploadData.uploadURL,
-        });
-
-        return file.name;
+        return response.data;
       } finally {
         setIsUploading(false);
       }
     },
-    onSuccess: (fileName) => {
+    onSuccess: (uploadResult) => {
+      const filename = uploadResult?.filename || uploadResult?.name || selectedFile?.name || 'File';
       toast({
         title: "File uploaded successfully",
-        description: `${fileName} has been uploaded to your documents.`,
+        description: `${filename} has been uploaded to your documents.`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/files"] });
       setSelectedFile(null);
@@ -72,16 +68,16 @@ export function FileManager() {
     },
   });
 
-  // Delete file mutation
+  // Delete file mutation (using file ID for OpenAI)
   const deleteMutation = useMutation({
-    mutationFn: async (fileName: string) => {
-      await axios.delete(`/api/files/${encodeURIComponent(fileName)}`);
-      return fileName;
+    mutationFn: async (file: FileInfo) => {
+      await axios.delete(`/api/files/${file.id}`);
+      return file;
     },
-    onSuccess: (fileName) => {
+    onSuccess: (file) => {
       toast({
         title: "File deleted",
-        description: `${fileName} has been removed from your documents.`,
+        description: `${file.name} has been removed from your documents.`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/files"] });
     },
@@ -106,9 +102,9 @@ export function FileManager() {
     }
   };
 
-  const handleDelete = (fileName: string) => {
-    if (window.confirm(`Are you sure you want to delete ${fileName}?`)) {
-      deleteMutation.mutate(fileName);
+  const handleDelete = (file: FileInfo) => {
+    if (window.confirm(`Are you sure you want to delete ${file.name}?`)) {
+      deleteMutation.mutate(file);
     }
   };
 
@@ -121,7 +117,7 @@ export function FileManager() {
   };
 
   const getFileIcon = (contentType: string) => {
-    if (contentType.startsWith("text/")) return <FileText className="h-4 w-4" />;
+    if (contentType?.startsWith("text/")) return <FileText className="h-4 w-4" />;
     return <File className="h-4 w-4" />;
   };
 
@@ -173,14 +169,14 @@ export function FileManager() {
             <div className="space-y-2">
               {files.map((file) => (
                 <div
-                  key={file.name}
+                  key={file.id}
                   className="flex items-center justify-between p-3 border rounded-lg"
-                  data-testid={`file-item-${file.name}`}
+                  data-testid={`file-item-${file.id}`}
                 >
                   <div className="flex items-center gap-3">
                     {getFileIcon(file.contentType)}
                     <div>
-                      <p className="font-medium" data-testid={`text-filename-${file.name}`}>
+                      <p className="font-medium" data-testid={`text-filename-${file.id}`}>
                         {file.name}
                       </p>
                       <p className="text-sm text-muted-foreground">
@@ -192,17 +188,22 @@ export function FileManager() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => window.open(file.path, "_blank")}
-                      data-testid={`button-download-${file.name}`}
+                      onClick={() => {
+                        toast({
+                          title: "File Info",
+                          description: "Files are stored in OpenAI system for AI assistant use. Direct download is not available.",
+                        });
+                      }}
+                      data-testid={`button-info-${file.id}`}
                     >
                       <Download className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleDelete(file.name)}
+                      onClick={() => handleDelete(file)}
                       disabled={deleteMutation.isPending}
-                      data-testid={`button-delete-${file.name}`}
+                      data-testid={`button-delete-${file.id}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
