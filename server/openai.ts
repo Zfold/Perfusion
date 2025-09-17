@@ -128,6 +128,10 @@ Always prioritize patient safety and follow established medical guidelines. If y
       { role: 'user', content: enhancedUserMessage }
     ];
 
+    console.log("🔍 [OpenAI Debug] About to call OpenAI with model:", DEFAULT_MODEL_STR);
+    console.log("🔍 [OpenAI Debug] Messages count:", messages.length);
+    console.log("🔍 [OpenAI Debug] System prompt length:", systemPrompt.length);
+
     const response = await openai.chat.completions.create({
       model: DEFAULT_MODEL_STR, // "gpt-5"
       messages: messages,
@@ -135,16 +139,30 @@ Always prioritize patient safety and follow established medical guidelines. If y
       // Note: GPT-5 only supports default temperature (1)
     });
 
+    console.log("🔍 [OpenAI Debug] Response received");
+    console.log("🔍 [OpenAI Debug] Response ID:", response.id);
+    console.log("🔍 [OpenAI Debug] Model used:", response.model);
+    console.log("🔍 [OpenAI Debug] Choices count:", response.choices?.length || 0);
+    console.log("🔍 [OpenAI Debug] Usage:", JSON.stringify(response.usage));
+
     const textContent = response.choices[0]?.message?.content || '';
+    console.log("🔍 [OpenAI Debug] Content length:", textContent?.length || 0);
+    console.log("🔍 [OpenAI Debug] Content preview:", textContent?.substring(0, 200) + "...");
 
     if (!textContent) {
       console.warn("⚠️ [OpenAI] Empty response received from OpenAI API");
+      console.warn("⚠️ [OpenAI] Full response object:", JSON.stringify(response, null, 2));
       return 'I apologize, but I was unable to generate a response.';
     }
 
     return textContent;
   } catch (error) {
     console.error("Error calling OpenAI API:", error);
+    console.error("Error details:", {
+      name: (error as Error).name,
+      message: (error as Error).message,
+      stack: (error as Error).stack
+    });
     throw new Error("Failed to get response from surgical assistant: " + (error as Error).message);
   }
 }
