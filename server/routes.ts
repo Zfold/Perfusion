@@ -6,7 +6,8 @@ import {
   insertUserCaseTypeSchema,
   insertUserSurgeonSchema,
   insertUserArterialCannulaSchema,
-  insertUserCardioplegiaTypeSchema
+  insertUserCardioplegiaTypeSchema,
+  insertUserVenousCannulationSchema
 } from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { z } from "zod";
@@ -236,10 +237,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         height: {} as Record<string, number>,
         bsa: {} as Record<string, number>,
         arterialCannula: {} as Record<string, number>,
-        svcEntry: {} as Record<string, number>,
-        ivcEntry: {} as Record<string, number>,
-        femVenous: {} as Record<string, number>,
-        femArterial: {} as Record<string, number>,
+        venousCannulation: {} as Record<string, number>,
         cardioplegiaType: {} as Record<string, number>,
         notes: {} as Record<string, number>,
       };
@@ -250,10 +248,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         fieldCounts.height[surgicalCase.height] = (fieldCounts.height[surgicalCase.height] || 0) + 1;
         fieldCounts.bsa[surgicalCase.bsa] = (fieldCounts.bsa[surgicalCase.bsa] || 0) + 1;
         fieldCounts.arterialCannula[surgicalCase.arterialCannula] = (fieldCounts.arterialCannula[surgicalCase.arterialCannula] || 0) + 1;
-        fieldCounts.svcEntry[surgicalCase.svcEntry] = (fieldCounts.svcEntry[surgicalCase.svcEntry] || 0) + 1;
-        fieldCounts.ivcEntry[surgicalCase.ivcEntry] = (fieldCounts.ivcEntry[surgicalCase.ivcEntry] || 0) + 1;
-        fieldCounts.femVenous[surgicalCase.femVenous] = (fieldCounts.femVenous[surgicalCase.femVenous] || 0) + 1;
-        fieldCounts.femArterial[surgicalCase.femArterial] = (fieldCounts.femArterial[surgicalCase.femArterial] || 0) + 1;
+        fieldCounts.venousCannulation[surgicalCase.venousCannulation] = (fieldCounts.venousCannulation[surgicalCase.venousCannulation] || 0) + 1;
         fieldCounts.cardioplegiaType[surgicalCase.cardioplegiaType] = (fieldCounts.cardioplegiaType[surgicalCase.cardioplegiaType] || 0) + 1;
         fieldCounts.notes[surgicalCase.notes] = (fieldCounts.notes[surgicalCase.notes] || 0) + 1;
       });
@@ -271,10 +266,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         height: getMostCommon(fieldCounts.height),
         bsa: getMostCommon(fieldCounts.bsa),
         arterialCannula: getMostCommon(fieldCounts.arterialCannula),
-        svcEntry: getMostCommon(fieldCounts.svcEntry),
-        ivcEntry: getMostCommon(fieldCounts.ivcEntry),
-        femVenous: getMostCommon(fieldCounts.femVenous),
-        femArterial: getMostCommon(fieldCounts.femArterial),
+        venousCannulation: getMostCommon(fieldCounts.venousCannulation),
         cardioplegiaType: getMostCommon(fieldCounts.cardioplegiaType),
         notes: getMostCommon(fieldCounts.notes),
       };
@@ -294,10 +286,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         height: getAlternatives(fieldCounts.height, suggestions.height),
         bsa: getAlternatives(fieldCounts.bsa, suggestions.bsa),
         arterialCannula: getAlternatives(fieldCounts.arterialCannula, suggestions.arterialCannula),
-        svcEntry: getAlternatives(fieldCounts.svcEntry, suggestions.svcEntry),
-        ivcEntry: getAlternatives(fieldCounts.ivcEntry, suggestions.ivcEntry),
-        femVenous: getAlternatives(fieldCounts.femVenous, suggestions.femVenous),
-        femArterial: getAlternatives(fieldCounts.femArterial, suggestions.femArterial),
+        venousCannulation: getAlternatives(fieldCounts.venousCannulation, suggestions.venousCannulation),
         cardioplegiaType: getAlternatives(fieldCounts.cardioplegiaType, suggestions.cardioplegiaType),
         notes: getAlternatives(fieldCounts.notes, suggestions.notes),
       };
@@ -358,6 +347,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Case deleted successfully" });
     } catch (error) {
       res.status(500).json({ message: "Failed to delete case" });
+    }
+  });
+
+  // Get user venous cannulations (protected)
+  app.get("/api/venous-cannulations", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const venousCannulations = await storage.getUserVenousCannulations(userId);
+      res.json(venousCannulations);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch venous cannulations" });
+    }
+  });
+
+  // Add new venous cannulation (protected)
+  app.post("/api/venous-cannulations", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertUserVenousCannulationSchema.parse(req.body);
+      const venousCannulation = await storage.addUserVenousCannulation(validatedData, userId);
+      res.json(venousCannulation);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid venous cannulation data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to add venous cannulation" });
+      }
     }
   });
 

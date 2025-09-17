@@ -5,6 +5,7 @@ import {
   userSurgeons,
   userArterialCannulas,
   userCardioplegiaTypes,
+  userVenousCannulations,
   type User, 
   type SurgicalCase, 
   type UpsertUser, 
@@ -16,7 +17,9 @@ import {
   type InsertUserArterialCannula,
   type UserArterialCannula,
   type InsertUserCardioplegiaType,
-  type UserCardioplegiaType
+  type UserCardioplegiaType,
+  type InsertUserVenousCannulation,
+  type UserVenousCannulation
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
@@ -43,6 +46,8 @@ export interface IStorage {
   addUserArterialCannula(cannulaData: InsertUserArterialCannula, userId: string): Promise<UserArterialCannula>;
   getUserCardioplegiaTypes(userId: string): Promise<UserCardioplegiaType[]>;
   addUserCardioplegiaType(cardioplegiaData: InsertUserCardioplegiaType, userId: string): Promise<UserCardioplegiaType>;
+  getUserVenousCannulations(userId: string): Promise<UserVenousCannulation[]>;
+  addUserVenousCannulation(cannulationData: InsertUserVenousCannulation, userId: string): Promise<UserVenousCannulation>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -239,6 +244,36 @@ export class DatabaseStorage implements IStorage {
     }
     
     return cardioplegia;
+  }
+
+  async getUserVenousCannulations(userId: string): Promise<UserVenousCannulation[]> {
+    return await db
+      .select()
+      .from(userVenousCannulations)
+      .where(eq(userVenousCannulations.userId, userId))
+      .orderBy(userVenousCannulations.venousCannulation);
+  }
+
+  async addUserVenousCannulation(cannulationData: InsertUserVenousCannulation, userId: string): Promise<UserVenousCannulation> {
+    const [cannulation] = await db
+      .insert(userVenousCannulations)
+      .values({ ...cannulationData, userId })
+      .onConflictDoNothing()
+      .returning();
+    
+    // If no row was inserted due to conflict, fetch the existing one
+    if (!cannulation) {
+      const [existing] = await db
+        .select()
+        .from(userVenousCannulations)
+        .where(and(
+          eq(userVenousCannulations.userId, userId),
+          eq(userVenousCannulations.venousCannulation, cannulationData.venousCannulation)
+        ));
+      return existing;
+    }
+    
+    return cannulation;
   }
 }
 

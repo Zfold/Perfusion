@@ -35,10 +35,7 @@ export const surgicalCases = pgTable("surgical_cases", {
   bsa: text("bsa").notNull(),
   surgeon: text("surgeon").notNull(),
   arterialCannula: text("arterial_cannula").notNull(),
-  svcEntry: text("svc_entry").notNull().default(""),
-  ivcEntry: text("ivc_entry").notNull().default(""),
-  femVenous: text("fem_venous").notNull().default(""),
-  femArterial: text("fem_arterial").notNull().default(""),
+  venousCannulation: text("venous_cannulation").notNull(),
   cardioplegiaType: text("cardioplegia_type").notNull(),
   notes: text("notes").notNull().default(""),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -84,6 +81,16 @@ export const userCardioplegiaTypes = pgTable("user_cardioplegia_types", {
   uniqueUserCardioplegiaType: sql`UNIQUE(user_id, cardioplegia_type)`,
 }));
 
+// User venous cannulations table for dropdown management
+export const userVenousCannulations = pgTable("user_venous_cannulations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  venousCannulation: text("venous_cannulation").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  uniqueUserVenousCannulation: sql`UNIQUE(user_id, venous_cannulation)`,
+}));
+
 // User schemas for Replit Auth
 export const upsertUserSchema = createInsertSchema(users).pick({
   id: true,
@@ -96,10 +103,6 @@ export const upsertUserSchema = createInsertSchema(users).pick({
 export const insertSurgicalCaseSchema = createInsertSchema(surgicalCases)
   .omit({ id: true, createdAt: true, userId: true })
   .extend({
-    svcEntry: z.string().optional(),
-    ivcEntry: z.string().optional(),
-    femVenous: z.string().optional(),
-    femArterial: z.string().optional(),
     notes: z.string().optional(),
   });
 
@@ -120,6 +123,10 @@ export const insertUserCardioplegiaTypeSchema = createInsertSchema(userCardiople
   .omit({ id: true, createdAt: true, userId: true })
   .pick({ cardioplegiaType: true });
 
+export const insertUserVenousCannulationSchema = createInsertSchema(userVenousCannulations)
+  .omit({ id: true, createdAt: true, userId: true })
+  .pick({ venousCannulation: true });
+
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertSurgicalCase = z.infer<typeof insertSurgicalCaseSchema>;
@@ -132,3 +139,5 @@ export type InsertUserArterialCannula = z.infer<typeof insertUserArterialCannula
 export type UserArterialCannula = typeof userArterialCannulas.$inferSelect;
 export type InsertUserCardioplegiaType = z.infer<typeof insertUserCardioplegiaTypeSchema>;
 export type UserCardioplegiaType = typeof userCardioplegiaTypes.$inferSelect;
+export type InsertUserVenousCannulation = z.infer<typeof insertUserVenousCannulationSchema>;
+export type UserVenousCannulation = typeof userVenousCannulations.$inferSelect;
