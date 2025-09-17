@@ -8,8 +8,8 @@ Follow these instructions when using this blueprint:
 3. Request output in JSON format in the prompt
 */
 
-// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
-const DEFAULT_MODEL_STR = "gpt-5";
+// Using gpt-4o-mini as requested by the user
+const DEFAULT_MODEL_STR = "gpt-4o-mini";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -133,10 +133,10 @@ Always prioritize patient safety and follow established medical guidelines. If y
     console.log("🔍 [OpenAI Debug] System prompt length:", systemPrompt.length);
 
     const response = await openai.chat.completions.create({
-      model: DEFAULT_MODEL_STR, // "gpt-5"
+      model: DEFAULT_MODEL_STR, // "gpt-4o-mini"
       messages: messages,
-      max_completion_tokens: 4000, // Increased for GPT-5 reasoning + response tokens
-      // Note: GPT-5 only supports default temperature (1)
+      max_tokens: 1500,
+      temperature: 0.7,
     });
 
     console.log("🔍 [OpenAI Debug] Response received");
@@ -198,7 +198,7 @@ Format your response as JSON with keys: "equipmentSuggestions", "riskAssessment"
 
   try {
     const response = await openai.chat.completions.create({
-      model: DEFAULT_MODEL_STR, // "gpt-5"
+      model: DEFAULT_MODEL_STR, // "gpt-4o-mini"
       messages: [
         {
           role: 'system',
@@ -209,8 +209,8 @@ Format your response as JSON with keys: "equipmentSuggestions", "riskAssessment"
           content: analysisPrompt 
         }
       ],
-      max_completion_tokens: 2000, // Increased for GPT-5 reasoning + response tokens
-      // Note: GPT-5 only supports default temperature (1)
+      max_tokens: 1000,
+      temperature: 0.3,
       response_format: { type: "json_object" },
     });
 

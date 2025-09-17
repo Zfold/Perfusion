@@ -36,7 +36,7 @@ app.use((req, res, next) => {
   next();
 });
 
-console.log('🚀 BOOT: OpenAI GPT-5 Surgical Assistant with Document Access - Build:', new Date().toISOString());
+console.log('🚀 BOOT: OpenAI GPT-4o-mini Surgical Assistant with Document Access - Build:', new Date().toISOString());
 
 (async () => {
   const server = await registerRoutes(app);
