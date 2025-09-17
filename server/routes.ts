@@ -14,7 +14,6 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { z } from "zod";
 import { getSurgicalAssistantResponse } from "./anthropic";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
-import { ObjectPermission, ObjectAccessGroupType } from "./objectAcl";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
@@ -451,35 +450,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Object Storage file management routes
+  // Simple file management without complex ACL system
   
-  // Serve files for authenticated users with ACL check
-  app.get("/objects/:objectPath(*)", isAuthenticated, async (req: any, res) => {
-    const userId = req.user?.claims?.sub;
-    const objectStorageService = new ObjectStorageService();
-    try {
-      const objectFile = await objectStorageService.getObjectEntityFile(
-        req.path,
-      );
-      const canAccess = await objectStorageService.canAccessObjectEntity({
-        objectFile,
-        userId: userId,
-        requestedPermission: ObjectPermission.READ,
-      });
-      if (!canAccess) {
-        return res.sendStatus(401);
-      }
-      objectStorageService.downloadObject(objectFile, res);
-    } catch (error) {
-      console.error("Error checking object access:", error);
-      if (error instanceof ObjectNotFoundError) {
-        return res.sendStatus(404);
-      }
-      return res.sendStatus(500);
-    }
-  });
-
-  // Get upload URL for a specific file
+  // Get upload URL for a file
   app.post("/api/files/upload-url", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -498,7 +471,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Set ACL policy after file upload (simplified for now)
+  // Simplified file upload completion - return success with objectPath for frontend compatibility
   app.post("/api/files/set-policy", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -508,28 +481,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "fileURL is required" });
       }
 
-      // For now, just return success without setting complex ACL policies
-      // This allows file upload to work while we can improve the ACL system later
-      console.log(`File uploaded by user ${userId}: ${fileURL}`);
-      res.json({ objectPath: fileURL });
+      // Create a normalized object path that points to the user's file
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = objectStorageService.normalizeObjectEntityPath(fileURL);
+
+      console.log(`✅ File uploaded successfully by user ${userId}: ${fileURL} -> ${objectPath}`);
+      res.json({ 
+        success: true, 
+        message: "File uploaded successfully",
+        objectPath: objectPath  // Include objectPath for frontend compatibility
+      });
     } catch (error) {
-      console.error("Error setting file policy:", error);
-      res.status(500).json({ error: "Failed to set file policy" });
+      console.error("Error confirming file upload:", error);
+      res.status(500).json({ error: "Failed to confirm file upload" });
     }
   });
 
-  // List files for authenticated user (simplified for now)
+  // List files for user
   app.get("/api/files", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      
-      // For now, return empty array until we fix the object storage listing
-      // This allows the Files tab to load properly
-      console.log(`Listing files for user ${userId}`);
-      res.json([]);
+      const objectStorageService = new ObjectStorageService();
+      const files = await objectStorageService.listUserFiles(userId);
+      res.json(files);
     } catch (error) {
       console.error("Error listing files:", error);
       res.status(500).json({ error: "Failed to list files" });
+    }
+  });
+
+  // Secure file download - only allow users to download their own files
+  app.get("/objects/:objectPath(*)", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const objectPath = req.path; // e.g., "/objects/users/12345/filename.pdf"
+      
+      // Security check: ensure the path belongs to the authenticated user
+      const expectedUserPath = `/objects/users/${userId}/`;
+      if (!objectPath.startsWith(expectedUserPath)) {
+        return res.status(403).json({ error: "Access denied - you can only access your own files" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error serving file:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.status(404).json({ error: "File not found" });
+      }
+      return res.status(500).json({ error: "Failed to serve file" });
     }
   });
 
