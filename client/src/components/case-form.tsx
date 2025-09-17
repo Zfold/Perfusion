@@ -13,6 +13,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Save, RotateCcw } from "lucide-react";
 import Chatbot from "@/components/chatbot";
+import { CaseTypeCombobox } from "@/components/case-type-combobox";
 
 interface CaseFormProps {
   onCaseTypeChange: (caseType: string) => void;
@@ -175,16 +176,16 @@ export default function CaseForm({ onCaseTypeChange, onSurgeonChange }: CaseForm
                     Case Type <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <Input 
-                      placeholder="Enter case type..." 
-                      {...field}
-                      onChange={(e) => {
-                        field.onChange(e);
-                        onCaseTypeChange(e.target.value);
+                    <CaseTypeCombobox
+                      value={field.value}
+                      onChange={(value) => {
+                        field.onChange(value);
+                        onCaseTypeChange(value);
                         // Clear REDO selection when case type changes
                         form.setValue("redo", "");
                       }}
-                      data-testid="input-case-type"
+                      placeholder="Select or enter case type..."
+                      data-testid="combobox-case-type"
                     />
                   </FormControl>
                   <FormMessage />
