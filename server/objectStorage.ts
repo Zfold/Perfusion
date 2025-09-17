@@ -155,26 +155,42 @@ export class ObjectStorageService {
 
   // Gets the object entity file from the object path.
   async getObjectEntityFile(objectPath: string): Promise<File> {
+    console.log("🔍 getObjectEntityFile called with path:", objectPath);
+    
     if (!objectPath.startsWith("/objects/")) {
+      console.log("❌ Path doesn't start with /objects/");
       throw new ObjectNotFoundError();
     }
 
     const parts = objectPath.slice(1).split("/");
+    console.log("📁 Path parts:", parts);
+    
     if (parts.length < 2) {
+      console.log("❌ Not enough path parts");
       throw new ObjectNotFoundError();
     }
 
     const entityId = parts.slice(1).join("/");
     let entityDir = this.getPrivateObjectDir();
+    console.log("🏠 Private object dir:", entityDir);
+    console.log("🆔 Entity ID:", entityId);
+    
     if (!entityDir.endsWith("/")) {
       entityDir = `${entityDir}/`;
     }
     const objectEntityPath = `${entityDir}${entityId}`;
+    console.log("📂 Full object path:", objectEntityPath);
+    
     const { bucketName, objectName } = parseObjectPath(objectEntityPath);
+    console.log("🪣 Bucket:", bucketName, "Object:", objectName);
+    
     const bucket = objectStorageClient.bucket(bucketName);
     const objectFile = bucket.file(objectName);
     const [exists] = await objectFile.exists();
+    console.log("✅ File exists:", exists);
+    
     if (!exists) {
+      console.log("❌ Object not found at final path:", objectEntityPath);
       throw new ObjectNotFoundError();
     }
     return objectFile;
@@ -234,13 +250,22 @@ export class ObjectStorageService {
         prefix: objectName,
       });
 
-      return files.map(file => ({
-        name: file.name.split('/').pop() || file.name,
-        path: `/objects/users/${userId}/${file.name.split('/').pop()}`,
-        size: parseInt(file.metadata.size?.toString() || '0'),
-        contentType: file.metadata.contentType || 'application/octet-stream',
-        uploaded: new Date(file.metadata.timeCreated || Date.now()),
-      }));
+      return files.map(file => {
+        const rawFileName = file.name.split('/').pop() || file.name;
+        // Decode URL-encoded characters in filename (spaces, etc.)
+        const fileName = decodeURIComponent(rawFileName);
+        // Create the correct path based on how getObjectEntityFile expects it
+        // The file is stored at: /.private/users/{userId}/{rawFileName} (with URL encoding)
+        // But we need to use the raw name for the object path to match storage
+        const objectPath = `/objects/users/${userId}/${rawFileName}`;
+        return {
+          name: fileName, // Display name (decoded)
+          path: objectPath, // Path for access (encoded as stored)
+          size: parseInt(file.metadata.size?.toString() || '0'),
+          contentType: file.metadata.contentType || 'application/octet-stream',
+          uploaded: new Date(file.metadata.timeCreated || Date.now()),
+        };
+      });
     } catch (error) {
       console.error("Error listing user files:", error);
       return [];
