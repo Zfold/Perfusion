@@ -421,8 +421,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Send a message to the Anthropic surgical assistant
-  app.post("/api/chat/message", async (req, res) => {
+  // Send a message to the Anthropic surgical assistant with document access
+  app.post("/api/chat/message", isAuthenticated, async (req: any, res) => {
     try {
       const { threadId, message } = req.body;
 
@@ -430,15 +430,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Thread ID and message are required" });
       }
 
-      console.log("Processing message for session:", threadId);
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      console.log("Processing message for session:", threadId, "user:", userId);
 
       // For Anthropic, we'll maintain conversation history in a simple way
       // In a production app, you might want to store this in a database or cache
       // For now, we'll simulate a conversation by just sending the current message
       const conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = [];
 
-      // Get response from Anthropic surgical assistant
-      const assistantResponse = await getSurgicalAssistantResponse(conversationHistory, message);
+      // Get response from Anthropic surgical assistant with document access
+      const assistantResponse = await getSurgicalAssistantResponse(conversationHistory, message, userId);
 
       res.json({
         message: assistantResponse,

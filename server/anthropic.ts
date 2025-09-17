@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { ObjectStorageService } from './objectStorage.js';
 
 /*
 <important_code_snippet_instructions>
@@ -16,11 +17,65 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
-// Medical/surgical assistant function optimized for surgical case management
+// Function to read document content for AI assistant access
+async function getDocumentContent(userId: string, fileName: string): Promise<string> {
+  try {
+    const objectStorageService = new ObjectStorageService();
+    const userFiles = await objectStorageService.listUserFiles(userId);
+    
+    // Find the requested file
+    const fileInfo = userFiles.find(file => file.name === fileName);
+    if (!fileInfo) {
+      throw new Error(`Document '${fileName}' not found`);
+    }
+
+    // Get the file content using the actual file path (assume it's text-based for now)
+    const objectFile = await objectStorageService.getObjectEntityFile(fileInfo.path);
+    
+    // Read the file content as text
+    // Note: This is simplified - in production you'd want to handle different file types
+    const buffer = await objectFile.download();
+    const content = buffer[0].toString('utf-8');
+    
+    return content;
+  } catch (error) {
+    console.error("Error reading document:", error);
+    throw new Error(`Failed to read document '${fileName}': ${(error as Error).message}`);
+  }
+}
+
+// Function to list available documents for a user
+async function getUserDocuments(userId: string): Promise<Array<{name: string; path: string; size: number; contentType: string; uploaded: Date}>> {
+  try {
+    const objectStorageService = new ObjectStorageService();
+    return await objectStorageService.listUserFiles(userId);
+  } catch (error) {
+    console.error("Error listing user documents:", error);
+    return [];
+  }
+}
+
+// Medical/surgical assistant function optimized for surgical case management with document access
 export async function getSurgicalAssistantResponse(
   conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }>,
-  userMessage: string
+  userMessage: string,
+  userId?: string
 ): Promise<string> {
+  // Check if user has uploaded documents and get document list for context
+  let documentContext = '';
+  let availableDocuments: Array<{name: string; path: string; size: number; contentType: string; uploaded: Date}> = [];
+  
+  if (userId) {
+    try {
+      availableDocuments = await getUserDocuments(userId);
+      if (availableDocuments.length > 0) {
+        documentContext = `\n\n**Available Documents**: You have access to the following documents uploaded by the user:\n${availableDocuments.map(doc => `- ${doc.name} (${doc.contentType}, uploaded: ${doc.uploaded.toDateString()})`).join('\n')}\n\nIf the user asks about specific documents, mentions a filename, or asks you to "read" or "analyze" a document, you can access its content by referencing the filename.`;
+      }
+    } catch (error) {
+      console.warn("Could not retrieve user documents:", error);
+    }
+  }
+
   const systemPrompt = `You are a highly knowledgeable surgical assistant specializing in cardiovascular procedures. You have access to comprehensive surgical equipment information and best practices. Your role is to:
 
 1. Provide expert guidance on surgical case management
@@ -28,15 +83,47 @@ export async function getSurgicalAssistantResponse(
 3. Offer insights on best practices for cardiovascular surgeries
 4. Assist with case documentation and standardization
 5. Answer questions about cannulation techniques, cardioplegia types, and surgical approaches
+6. Access and analyze uploaded documents when requested by the user
 
 You should be professional, accurate, and focus on evidence-based recommendations. When discussing specific procedures or equipment, provide detailed explanations that help medical professionals make informed decisions.
 
-Always prioritize patient safety and follow established medical guidelines. If you're unsure about something, acknowledge the limitation and recommend consulting with senior staff or relevant guidelines.`;
+Always prioritize patient safety and follow established medical guidelines. If you're unsure about something, acknowledge the limitation and recommend consulting with senior staff or relevant guidelines.${documentContext}`;
+
+  // Check if the user message references any specific documents and include their content
+  let enhancedUserMessage = userMessage;
+  
+  if (userId && availableDocuments.length > 0) {
+    // Look for document references in the user message
+    const documentReferences = availableDocuments.filter(doc => 
+      userMessage.toLowerCase().includes(doc.name.toLowerCase())
+    );
+    
+    // If documents are referenced, try to read their content
+    for (const doc of documentReferences) {
+      try {
+        const docContent = await getDocumentContent(userId, doc.name);
+        enhancedUserMessage += `\n\n**Content of ${doc.name}:**\n\`\`\`\n${docContent.slice(0, 4000)}${docContent.length > 4000 ? '...[truncated]' : ''}\n\`\`\``;
+      } catch (error) {
+        console.warn(`Could not read document ${doc.name}:`, error);
+        enhancedUserMessage += `\n\n**Note**: Unable to read content of ${doc.name} - ${(error as Error).message}`;
+      }
+    }
+    
+    // Also check for general document access commands
+    if (userMessage.toLowerCase().includes('read document') || 
+        userMessage.toLowerCase().includes('analyze document') || 
+        userMessage.toLowerCase().includes('show document') ||
+        userMessage.toLowerCase().includes('what documents')) {
+      if (availableDocuments.length > 0 && documentReferences.length === 0) {
+        enhancedUserMessage += `\n\n**Your Available Documents:**\n${availableDocuments.map(doc => `- ${doc.name} (${Math.round(doc.size/1024)}KB, ${doc.contentType})`).join('\n')}\n\nPlease specify which document you'd like me to read or analyze.`;
+      }
+    }
+  }
 
   try {
     const messages = [
       ...conversationHistory,
-      { role: 'user' as const, content: userMessage }
+      { role: 'user' as const, content: enhancedUserMessage }
     ];
 
     const response = await anthropic.messages.create({
