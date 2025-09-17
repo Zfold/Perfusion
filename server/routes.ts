@@ -1,7 +1,13 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertSurgicalCaseSchema, insertUserCaseTypeSchema } from "@shared/schema";
+import { 
+  insertSurgicalCaseSchema, 
+  insertUserCaseTypeSchema,
+  insertUserSurgeonSchema,
+  insertUserArterialCannulaSchema,
+  insertUserCardioplegiaTypeSchema
+} from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { z } from "zod";
 import OpenAI from "openai";
@@ -93,6 +99,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.status(400).json({ message: "Invalid case type data", errors: error.errors });
       } else {
         res.status(500).json({ message: "Failed to add case type" });
+      }
+    }
+  });
+
+  // Get user surgeons (protected)
+  app.get("/api/surgeons", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const surgeons = await storage.getUserSurgeons(userId);
+      res.json(surgeons);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch surgeons" });
+    }
+  });
+
+  // Add new surgeon (protected)
+  app.post("/api/surgeons", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertUserSurgeonSchema.parse(req.body);
+      const surgeon = await storage.addUserSurgeon(validatedData, userId);
+      res.json(surgeon);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid surgeon data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to add surgeon" });
+      }
+    }
+  });
+
+  // Get user arterial cannulas (protected)
+  app.get("/api/arterial-cannulas", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const cannulas = await storage.getUserArterialCannulas(userId);
+      res.json(cannulas);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch arterial cannulas" });
+    }
+  });
+
+  // Add new arterial cannula (protected)
+  app.post("/api/arterial-cannulas", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertUserArterialCannulaSchema.parse(req.body);
+      const cannula = await storage.addUserArterialCannula(validatedData, userId);
+      res.json(cannula);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid arterial cannula data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to add arterial cannula" });
+      }
+    }
+  });
+
+  // Get user cardioplegia types (protected)
+  app.get("/api/cardioplegia-types", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const cardioplegiaTypes = await storage.getUserCardioplegiaTypes(userId);
+      res.json(cardioplegiaTypes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch cardioplegia types" });
+    }
+  });
+
+  // Add new cardioplegia type (protected)
+  app.post("/api/cardioplegia-types", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertUserCardioplegiaTypeSchema.parse(req.body);
+      const cardioplegiaType = await storage.addUserCardioplegiaType(validatedData, userId);
+      res.json(cardioplegiaType);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid cardioplegia type data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to add cardioplegia type" });
       }
     }
   });

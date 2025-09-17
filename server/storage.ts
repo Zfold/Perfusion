@@ -1,4 +1,23 @@
-import { users, surgicalCases, userCaseTypes, type User, type SurgicalCase, type UpsertUser, type InsertSurgicalCase, type InsertUserCaseType, type UserCaseType } from "@shared/schema";
+import { 
+  users, 
+  surgicalCases, 
+  userCaseTypes, 
+  userSurgeons,
+  userArterialCannulas,
+  userCardioplegiaTypes,
+  type User, 
+  type SurgicalCase, 
+  type UpsertUser, 
+  type InsertSurgicalCase, 
+  type InsertUserCaseType, 
+  type UserCaseType,
+  type InsertUserSurgeon,
+  type UserSurgeon,
+  type InsertUserArterialCannula,
+  type UserArterialCannula,
+  type InsertUserCardioplegiaType,
+  type UserCardioplegiaType
+} from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
 
@@ -15,9 +34,15 @@ export interface IStorage {
   deleteSurgicalCase(id: string, userId: string): Promise<void>;
   updateSurgicalCase(id: string, surgicalCase: Partial<InsertSurgicalCase>, userId: string): Promise<SurgicalCase | undefined>;
   
-  // Case type operations
+  // Field type operations
   getUserCaseTypes(userId: string): Promise<UserCaseType[]>;
   addUserCaseType(caseTypeData: InsertUserCaseType, userId: string): Promise<UserCaseType>;
+  getUserSurgeons(userId: string): Promise<UserSurgeon[]>;
+  addUserSurgeon(surgeonData: InsertUserSurgeon, userId: string): Promise<UserSurgeon>;
+  getUserArterialCannulas(userId: string): Promise<UserArterialCannula[]>;
+  addUserArterialCannula(cannulaData: InsertUserArterialCannula, userId: string): Promise<UserArterialCannula>;
+  getUserCardioplegiaTypes(userId: string): Promise<UserCardioplegiaType[]>;
+  addUserCardioplegiaType(cardioplegiaData: InsertUserCardioplegiaType, userId: string): Promise<UserCardioplegiaType>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -95,7 +120,7 @@ export class DatabaseStorage implements IStorage {
     return surgicalCase || undefined;
   }
 
-  // Case type operations
+  // Field type operations
   async getUserCaseTypes(userId: string): Promise<UserCaseType[]> {
     return await db
       .select()
@@ -124,6 +149,96 @@ export class DatabaseStorage implements IStorage {
     }
     
     return caseType;
+  }
+
+  async getUserSurgeons(userId: string): Promise<UserSurgeon[]> {
+    return await db
+      .select()
+      .from(userSurgeons)
+      .where(eq(userSurgeons.userId, userId))
+      .orderBy(userSurgeons.surgeon);
+  }
+
+  async addUserSurgeon(surgeonData: InsertUserSurgeon, userId: string): Promise<UserSurgeon> {
+    const [surgeon] = await db
+      .insert(userSurgeons)
+      .values({ ...surgeonData, userId })
+      .onConflictDoNothing()
+      .returning();
+    
+    // If no row was inserted due to conflict, fetch the existing one
+    if (!surgeon) {
+      const [existing] = await db
+        .select()
+        .from(userSurgeons)
+        .where(and(
+          eq(userSurgeons.userId, userId),
+          eq(userSurgeons.surgeon, surgeonData.surgeon)
+        ));
+      return existing;
+    }
+    
+    return surgeon;
+  }
+
+  async getUserArterialCannulas(userId: string): Promise<UserArterialCannula[]> {
+    return await db
+      .select()
+      .from(userArterialCannulas)
+      .where(eq(userArterialCannulas.userId, userId))
+      .orderBy(userArterialCannulas.arterialCannula);
+  }
+
+  async addUserArterialCannula(cannulaData: InsertUserArterialCannula, userId: string): Promise<UserArterialCannula> {
+    const [cannula] = await db
+      .insert(userArterialCannulas)
+      .values({ ...cannulaData, userId })
+      .onConflictDoNothing()
+      .returning();
+    
+    // If no row was inserted due to conflict, fetch the existing one
+    if (!cannula) {
+      const [existing] = await db
+        .select()
+        .from(userArterialCannulas)
+        .where(and(
+          eq(userArterialCannulas.userId, userId),
+          eq(userArterialCannulas.arterialCannula, cannulaData.arterialCannula)
+        ));
+      return existing;
+    }
+    
+    return cannula;
+  }
+
+  async getUserCardioplegiaTypes(userId: string): Promise<UserCardioplegiaType[]> {
+    return await db
+      .select()
+      .from(userCardioplegiaTypes)
+      .where(eq(userCardioplegiaTypes.userId, userId))
+      .orderBy(userCardioplegiaTypes.cardioplegiaType);
+  }
+
+  async addUserCardioplegiaType(cardioplegiaData: InsertUserCardioplegiaType, userId: string): Promise<UserCardioplegiaType> {
+    const [cardioplegia] = await db
+      .insert(userCardioplegiaTypes)
+      .values({ ...cardioplegiaData, userId })
+      .onConflictDoNothing()
+      .returning();
+    
+    // If no row was inserted due to conflict, fetch the existing one
+    if (!cardioplegia) {
+      const [existing] = await db
+        .select()
+        .from(userCardioplegiaTypes)
+        .where(and(
+          eq(userCardioplegiaTypes.userId, userId),
+          eq(userCardioplegiaTypes.cardioplegiaType, cardioplegiaData.cardioplegiaType)
+        ));
+      return existing;
+    }
+    
+    return cardioplegia;
   }
 }
 
