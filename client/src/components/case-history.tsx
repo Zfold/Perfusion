@@ -72,11 +72,9 @@ export default function CaseHistory() {
         bsa: caseData.bsa,
         surgeon: caseData.surgeon,
         arterialCannula: caseData.arterialCannula,
-        svcEntry: caseData.svcEntry,
-        ivcEntry: caseData.ivcEntry,
-        femVenous: caseData.femVenous,
-        femArterial: caseData.femArterial,
+        venousCannulation: caseData.venousCannulation,
         cardioplegiaType: caseData.cardioplegiaType,
+        misc: caseData.misc,
         notes: caseData.notes
       });
       
@@ -255,11 +253,9 @@ export default function CaseHistory() {
                 <TableHead className="text-foreground">Height (cm)</TableHead>
                 <TableHead className="text-foreground">BSA (m²)</TableHead>
                 <TableHead className="text-foreground">Arterial Cannula</TableHead>
-                <TableHead className="text-foreground">SVC Entry</TableHead>
-                <TableHead className="text-foreground">IVC Entry</TableHead>
-                <TableHead className="text-foreground">Fem Venous</TableHead>
-                <TableHead className="text-foreground">Fem Arterial</TableHead>
+                <TableHead className="text-foreground">Venous Cannulation</TableHead>
                 <TableHead className="text-foreground">Cardioplegia</TableHead>
+                <TableHead className="text-foreground">Misc</TableHead>
                 <TableHead className="text-foreground">Notes</TableHead>
                 <TableHead className="text-right text-foreground">Actions</TableHead>
               </TableRow>
@@ -293,19 +289,13 @@ export default function CaseHistory() {
                       {getDisplayValue(case_.arterialCannula)}
                     </TableCell>
                     <TableCell className="text-foreground">
-                      {case_.svcEntry || '-'}
-                    </TableCell>
-                    <TableCell className="text-foreground">
-                      {case_.ivcEntry || '-'}
-                    </TableCell>
-                    <TableCell className="text-foreground">
-                      {case_.femVenous || '-'}
-                    </TableCell>
-                    <TableCell className="text-foreground">
-                      {case_.femArterial || '-'}
+                      {getDisplayValue(case_.venousCannulation)}
                     </TableCell>
                     <TableCell className="text-foreground">
                       {getDisplayValue(case_.cardioplegiaType)}
+                    </TableCell>
+                    <TableCell className="text-foreground">
+                      {getDisplayValue(case_.misc)}
                     </TableCell>
                     <TableCell className="text-foreground max-w-[200px]">
                       {case_.notes ? (
